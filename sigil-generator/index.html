@@ -2,412 +2,376 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Sigil-Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sigillen-Werkstatt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-  :root{
-    --bg:#12101c; --panel:#1d1930; --panel2:#251f3d; --ink:#e8dcc0; --dim:#a99c86;
-    --gold:#d9b46a; --gold-dim:#8f7a4e; --line:#372f55; --ok:#9ecf9a; --err:#e08a8a;
+/* Layout: Eingabe und Muster links, grosse Zeichnung rechts; auf dem Handy untereinander.
+   Dunkle Tinte auf Graphit, Kupferbraun als einzige Akzentfarbe (wie die braune Linie auf der Original-Sigille). */
+:root {
+  --bg: #0f1114;
+  --panel: #171a1f;
+  --panel-2: #1d2128;
+  --line: #2b3039;
+  --fg: #e9e6df;
+  --muted: #9aa0a9;
+  --ink: #f1eee6;
+  --dot: #4a515c;
+  --accent: #c8803f;
+  --accent-fg: #17110b;
+  --focus: #e0a263;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #e8e7e3; --panel: #f4f3ef; --panel-2: #ebeae5; --line: #cfcdc5;
+    --fg: #17181a; --muted: #5b5f67; --ink: #111214; --dot: #a9a69d;
+    --accent: #995320; --accent-fg: #fff; --focus: #995320;
+    color-scheme: light;
   }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,'Times New Roman',serif;}
-  header{padding:2.2rem 1rem 1rem;text-align:center}
-  header h1{margin:0;font-weight:normal;letter-spacing:.12em;font-size:1.7rem;color:var(--gold)}
-  header p{margin:.4rem 0 0;color:var(--dim);font-style:italic}
-  main{max-width:980px;margin:0 auto;padding:0 1rem 4rem}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1.2rem 0}
-  label{display:block;margin:.2rem 0}
-  textarea{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
-    border-radius:10px;padding:.7rem .9rem;font:inherit;font-size:1.05rem;resize:vertical}
-  textarea:focus{outline:1px solid var(--gold-dim)}
-  .options{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin:.7rem 0}
-  .options label{display:flex;align-items:center;gap:.45rem;color:var(--dim);font-size:.95rem;cursor:pointer}
-  .options input{accent-color:var(--gold)}
-  button{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
-    border-radius:10px;padding:.5rem 1.1rem;cursor:pointer;transition:border-color .15s,color .15s}
-  button:hover{border-color:var(--gold-dim);color:var(--gold)}
-  button.primary{background:var(--gold);color:#1c1626;border-color:var(--gold);font-size:1.05rem;padding:.65rem 1.6rem}
-  button.primary:hover{background:#e6c57e;color:#1c1626}
-  .examples{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
-  .examples button{font-size:.85rem;padding:.3rem .8rem;color:var(--dim);border-style:dashed}
-  .msg{margin:.7rem 0 0;font-size:.95rem}
-  .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
-  .letters{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}
-  .letters .chip{border:1px solid var(--gold-dim);border-radius:8px;min-width:2.1rem;text-align:center;
-    padding:.25rem .45rem;cursor:pointer;user-select:none;background:var(--panel2)}
-  .letters .chip small{display:block;font-size:.62rem;color:var(--dim)}
-  .letters .chip.off{opacity:.28;text-decoration:line-through}
-  .hint{color:var(--dim);font-size:.85rem;margin:.4rem 0 0}
-  .methodhead{margin:2.2rem 0 .6rem}
-  .methodhead h2{margin:0;font-weight:normal;color:var(--gold);letter-spacing:.08em}
-  .methodhead p{margin:.2rem 0 0;color:var(--dim);font-size:.92rem;font-style:italic}
-  .variants{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1rem}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:.9rem;text-align:center}
-  .card h3{margin:.1rem 0 .6rem;font-weight:normal;font-size:1rem;color:var(--ink)}
-  .card svg{width:100%;height:auto;border-radius:8px}
-  .card .row{display:flex;gap:.5rem;justify-content:center;margin-top:.7rem}
-  .card .row button{font-size:.88rem;padding:.35rem .8rem}
-  #sheet{margin-top:2.5rem}
-  #sheet .sheetgrid{display:grid;grid-template-columns:minmax(280px,1.4fr) minmax(220px,1fr);gap:1.4rem;align-items:start}
-  @media (max-width:760px){#sheet .sheetgrid{grid-template-columns:1fr}}
-  #sheetSvg svg{width:100%;height:auto;background:#fbf7ec;border:1px solid var(--line);border-radius:10px}
-  .sheetcontrols{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:.8rem 0;align-items:center}
-  .sheetcontrols label{display:flex;gap:.4rem;align-items:center;color:var(--dim);font-size:.92rem;cursor:pointer;margin:0}
-  .sheetcontrols input{accent-color:var(--gold)}
-  .wp-title{color:var(--gold);letter-spacing:.06em;margin:1rem 0 .4rem;font-size:1.02rem}
-  .waypoints{display:flex;flex-wrap:wrap;gap:.45rem}
-  .wp{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.25rem .6rem;font-size:.92rem}
-  .wp b{color:var(--gold);font-weight:normal;margin-right:.4rem}
-  .seq{color:var(--dim);font-size:.95rem;margin:.6rem 0}
-  .seq b{color:var(--ink);letter-spacing:.15em;font-weight:normal}
-  .howto h3{font-weight:normal;color:var(--gold);letter-spacing:.06em;margin:1.6rem 0 .4rem}
-  .howto ol{color:var(--dim);padding-left:1.3rem;margin:.3rem 0}
-  .howto li{margin:.25rem 0}
-  .center{text-align:center;margin:1.6rem 0 .4rem}
-  .print-only{display:none}
-  @media print{
-    body > main, header{display:none !important}
-    body{background:#fff;color:#111}
-    #printArea{display:block !important;padding:8mm;font-family:Georgia,serif}
-    #printArea h1{font-size:16pt;font-weight:normal;letter-spacing:.08em}
-    #printArea .sub{color:#555;font-style:italic;margin:0 0 4mm}
-    #printArea svg{width:170mm;height:170mm}
-    #printArea .wps{margin-top:4mm;font-size:10pt;color:#333}
-  }
+}
+:root[data-theme="light"] {
+  --bg: #e8e7e3; --panel: #f4f3ef; --panel-2: #ebeae5; --line: #cfcdc5;
+  --fg: #17181a; --muted: #5b5f67; --ink: #111214; --dot: #a9a69d;
+  --accent: #995320; --accent-fg: #fff; --focus: #995320;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.55 var(--font-body);
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 24px; }
+header h1 {
+  font: 700 clamp(1.7rem, 4vw, 2.3rem)/1.1 var(--font-display);
+  letter-spacing: -0.01em; margin: 0 0 6px; text-wrap: balance;
+}
+header p { margin: 0; color: var(--muted); max-width: 60ch; }
+
+.layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items: start; } }
+.col { display: grid; gap: 16px; min-width: 0; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.panel h2 {
+  font: 600 0.72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted); margin: 0 0 12px;
+}
+
+label.field { display: block; font-weight: 500; margin-bottom: 6px; }
+textarea {
+  width: 100%; min-height: 84px; resize: vertical;
+  background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; font: 16px/1.45 var(--font-body);
+}
+.checks { display: grid; gap: 6px; margin-top: 12px; }
+.checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.letters { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; }
+.letters span {
+  font: 500 0.95rem/1 var(--font-mono); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 9px;
+}
+.letters em { color: var(--muted); font-style: normal; font-size: 0.85rem; }
+
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button {
+  background: transparent; color: var(--fg); border: 0; padding: 10px 8px; font: 500 0.92rem var(--font-body); cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+
+.variants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.variants button {
+  background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px; cursor: pointer; display: grid; gap: 6px; text-align: left; font: 500 0.8rem var(--font-mono);
+}
+.variants button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.variants .thumb { aspect-ratio: 1; display: grid; place-items: center; }
+.variants svg { width: 100%; height: 100%; }
+
+.stage { padding: 12px; }
+.stage .tools { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 8px; }
+.tools label { display: flex; gap: 8px; align-items: center; cursor: pointer; font-size: 0.9rem; }
+.canvas { background: var(--panel-2); border-radius: 8px; padding: 8px; display: grid; place-items: center; }
+.canvas svg { width: 100%; height: auto; max-height: 72vh; }
+.msg { color: var(--muted); padding: 60px 16px; text-align: center; }
+
+svg .path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+svg .mk { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+svg .grid { stroke: var(--line); stroke-width: 1; }
+svg .ring { fill: none; stroke: var(--dot); stroke-width: 1.2; }
+svg .dot { fill: var(--dot); }
+svg .lbl { fill: var(--muted); font: 500 11px var(--font-mono); }
+svg .lbl.num { font-size: 9px; opacity: 0.8; }
+svg .ax { fill: var(--accent); font: 500 12px var(--font-mono); }
+svg.mini .path { stroke-width: 7; }
+svg.mini .mk { stroke-width: 7; }
+
+.how p { margin: 0 0 8px; max-width: 70ch; }
+.how p:last-child { margin: 0; }
+.coords { font: 400 0.88rem/1.7 var(--font-mono); margin: 0; padding: 0; list-style: none; columns: 2 170px; column-gap: 24px; }
+.coords li { break-inside: avoid; }
+.coords b { color: var(--accent); font-weight: 500; }
+.gridtable { font: 400 0.88rem/1.6 var(--font-mono); margin: 0 0 10px; color: var(--muted); overflow-x: auto; white-space: pre; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.btn {
+  background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 8px; padding: 9px 14px;
+  font: 600 0.9rem var(--font-body); cursor: pointer;
+}
+.status { color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: no-preference) { .btn, .variants button { transition: border-color .15s, background .15s; } }
+body { margin: 0; }
 </style>
+
 </head>
 <body>
-<header>
-  <h1>✶ Sigil-Generator ✶</h1>
-  <p>Absicht eingeben &middot; zwei Methoden &middot; Koordinatenblatt zum Abzeichnen auf Papier</p>
-</header>
-<main>
+<div class="wrap">
+  <header>
+    <h1>Sigillen-Werkstatt</h1>
+    <p>Schreibe deine Absicht, wähle ein Muster und übertrage die Punkte mit Hilfe der Koordinaten auf Papier. Gezeichnet wird von Hand, so wie du es von deiner Gesundheits-Sigille kennst.</p>
+  </header>
 
-  <section class="panel" id="inputPanel">
-    <label for="intent">Deine Absicht (im Präsens, positiv formuliert)</label>
-    <textarea id="intent" rows="2" placeholder="Ich will ruhig und klar bleiben."></textarea>
-    <div class="options">
-      <label><input type="checkbox" id="optDedupe" checked> Doppelte Buchstaben entfernen</label>
-      <label><input type="checkbox" id="optFold" checked> Umlaute &amp; ß vereinfachen (ä→a, ö→o, ü→u, ß→s)</label>
-      <label><input type="checkbox" id="optStopwords" checked> Wörter ohne Kraft weglassen (ich, will, und, mein …)</label>
-    </div>
-    <button class="primary" id="btnCreate">Sigil erschaffen</button>
-    <div class="examples">
-      <span style="color:var(--dim);font-size:.85rem;align-self:center">Beispiele:</span>
-      <button data-ex="Ich will ruhig und klar bleiben.">ruhig &amp; klar</button>
-      <button data-ex="Ich will neue Arbeit finden.">neue Arbeit</button>
-      <button data-ex="Ich will Geld in mein Leben ziehen.">Geld anziehen</button>
-      <button data-ex="Ich will meine Gesundheit stärken.">Gesundheit</button>
-    </div>
-    <p class="msg" id="msg"></p>
-    <div class="letters" id="letterRow"></div>
-    <p class="hint" id="letterHint" style="display:none">Buchstaben antippen, um sie zu entfernen bzw. zurückzuholen.</p>
-  </section>
-
-  <section id="results" style="display:none">
-    <div class="methodhead">
-      <h2>Methode I — Raster</h2>
-      <p>Die Buchstaben liegen verstreut in einem 6&times;6-Raster; der Pfad verbindet sie in der Reihenfolge der Absicht.</p>
-    </div>
-    <div class="variants" id="gridVariants"></div>
-    <div class="methodhead">
-      <h2>Methode II — Kreisrose</h2>
-      <p>Die Buchstaben sitzen auf einem Kreis; der Pfad schwingt durch sie hindurch, immer wieder zur Mitte zurück.</p>
-    </div>
-    <div class="variants" id="roseVariants"></div>
-    <div class="center"><button id="btnReshuffle">↻ Andere Varianten würfeln</button></div>
-  </section>
-
-  <section id="sheet" style="display:none">
-    <div class="panel">
-      <h2 id="sheetTitle" style="margin:0 0 .3rem;font-weight:normal;color:var(--gold);letter-spacing:.08em"></h2>
-      <p class="seq">Buchstabenfolge: <b id="sheetSeq"></b></p>
-      <div class="sheetgrid">
-        <div id="sheetSvg"></div>
-        <div>
-          <div class="wp-title">Wegpunkte zum Übertragen</div>
-          <div class="waypoints" id="waypoints"></div>
-          <div class="sheetcontrols">
-            <label><input type="checkbox" id="optGrid" checked> Hilfslinien zeigen</label>
-            <label><input type="checkbox" id="optLabels" checked> Koordinaten zeigen</label>
-          </div>
-          <div class="sheetcontrols">
-            <button class="primary" id="btnPrint">🖨 Drucken</button>
-            <button id="btnDownload">⤓ SVG herunterladen</button>
-          </div>
-          <div class="howto">
-            <h3>So überträgst du das Sigil auf Papier</h3>
-            <ol>
-              <li>Kreide oder Bleistift: dieselben Hilfslinien leicht aufs Blatt (Raster: Spalten A–F, Zeilen 1–6 — oder Kreis mit den Markierungen P1, P2, …).</li>
-              <li>Die Wegpunkte setzen und die Punkte mit einem Zug verbinden — am besten in einem Schwung, ohne abzusetzen.</li>
-              <li>Hilfslinien wegradieren, dann das Sigil nach Wunsch vereinfachen, verdicken oder stilisieren.</li>
-            </ol>
-          </div>
+  <div class="layout">
+    <div class="col">
+      <section class="panel">
+        <h2>1 · Absicht</h2>
+        <label class="field" for="intent">Dein Satz (hier steht ein Beispiel)</label>
+        <textarea id="intent" spellcheck="false">Ich bin gesund und meine Familie auch</textarea>
+        <div class="checks">
+          <label><input type="checkbox" id="stop" checked> Füllwörter entfernen (ich, bin, und, meine, auch ...)</label>
+          <label><input type="checkbox" id="dedupe" checked> Doppelte Buchstaben entfernen</label>
         </div>
-      </div>
-    </div>
-  </section>
+        <div class="letters" id="letters" aria-live="polite"></div>
+      </section>
 
-</main>
-<div id="printArea" class="print-only"></div>
+      <section class="panel">
+        <h2>2 · Muster</h2>
+        <div class="seg" role="group" aria-label="Muster wählen">
+          <button type="button" id="m-raster" aria-pressed="true">Raster</button>
+          <button type="button" id="m-kreis" aria-pressed="false">Kreis</button>
+        </div>
+        <p id="m-desc" style="margin:12px 0 0;color:var(--muted);font-size:.9rem"></p>
+        <div class="variants" id="variants"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel stage">
+        <div class="tools">
+          <label><input type="checkbox" id="t-grid" checked> Hilfsraster</label>
+          <label><input type="checkbox" id="t-labels" checked> Beschriftung</label>
+        </div>
+        <div class="canvas" id="canvas"></div>
+      </section>
+
+      <section class="panel how">
+        <h2>3 · Aufs Papier übertragen</h2>
+        <div id="how"></div>
+        <pre class="gridtable" id="gridtable"></pre>
+        <ul class="coords" id="coords"></ul>
+        <div class="row-actions">
+          <button type="button" class="btn" id="copy">Koordinaten kopieren</button>
+          <span class="status" id="status" role="status"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
 
 <script>
-"use strict";
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var STOP = new Set(("ich bin ist sind und auch der die das den dem des ein eine einer einen mein meine meiner meinen meinem mich mir mit von im in am zu du wir es sie er i my me am and the a an to of is are for with").split(" "));
+  var WIDTHS = [5, 6, 4, 7];
+  var STEPS = [1, 3, 5, 7];
+  var state = { method: "raster", variant: 0 };
 
-/* ---------- deterministischer Zufall ---------- */
-function xmur3(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^=h>>>16)>>>0;};}
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
-function rngFrom(key,salt){const s=xmur3(key+"::"+salt);return mulberry32(s());}
-function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  try { var saved = localStorage.getItem("sigil-intent"); if (saved) $("intent").value = saved; } catch (e) {}
 
-/* ---------- Buchstaben aus der Absicht ---------- */
-const STOP=new Set(["ICH","WILL","UND","DER","DIE","DAS","DASS","EIN","EINE","EINEN","EINEM","EINER",
-"MEIN","MEINE","MEINEN","MEINEM","IST","SIND","WAR","ZU","AUF","MIT","FÜR","VON","AUS","BEI","NACH",
-"ALS","AUCH","NOCH","SCHON","NUR","MEHR","SEHR","IM","IN","DEN","DEM","DES","SIE","ER","ES","WIR",
-"WIRD","WERDEN","WURDE","SEIN","HABE","HAT","HABEN","MIR","MICH","SO","WIE","Nicht".toUpperCase()]);
-
-function extractLetters(raw,opts){
-  let text=raw;
-  if(opts.fold){text=text.replace(/ä/gi,"A").replace(/ö/gi,"O").replace(/ü/gi,"U").replace(/ß/gi,"S");}
-  text=text.toUpperCase();
-  let words=text.split(/[^A-ZÄÖÜ]+/).filter(Boolean);
-  if(opts.stopwords)words=words.filter(w=>!STOP.has(w));
-  let seq=words.join("").replace(/[^A-Z]/g,"");
-  if(opts.dedupe){const seen=new Set();seq=seq.split("").filter(c=>!seen.has(c)&&(seen.add(c),true)).join("");}
-  return seq.split("");
-}
-
-/* ---------- Methode I: Raster ---------- */
-function gridVariant(letters,seedStr){
-  const rng=rngFrom(letters.join("")+"#"+seedStr,"grid");
-  const N=6,total=N*N,cellOf={},used=new Set();
-  letters.forEach(ch=>{let i,guard=0;do{i=Math.floor(rng()*total);guard++;}while(used.has(i)&&guard<500);used.add(i);cellOf[ch]=i;});
-  const pool=shuffle("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").filter(c=>!(c in cellOf)),rng);
-  let k=0;const cells=new Array(total);
-  for(let i=0;i<total;i++){
-    if(used.has(i)){for(const c in cellOf)if(cellOf[c]===i){cells[i]=c;break;}}
-    else cells[i]=pool[k++%pool.length];
-  }
-  const points=letters.map(ch=>{
-    const i=cellOf[ch],col=i%N,row=Math.floor(i/N);
-    return {x:col+0.5+(rng()-0.5)*0.34,y:row+0.5+(rng()-0.5)*0.34,
-            letter:ch,coord:String.fromCharCode(65+col)+(row+1)};
-  });
-  return {method:"grid",N:N,cells:cells,points:points,path:points.slice()};
-}
-
-/* ---------- Methode II: Kreisrose ---------- */
-function roseVariant(letters,seedStr){
-  const rng=rngFrom(letters.join("")+"#"+seedStr,"rose");
-  const n=letters.length;
-  const slots=shuffle(letters.map((_,i)=>i),rng);
-  const slotOf=new Array(n);
-  slots.forEach((orig,slot)=>{slotOf[orig]=slot;});
-  const nodes=[],ring=[];
-  letters.forEach((ch,i)=>{
-    const slot=slotOf[i];
-    const ang=(-90+slot*360/n+(rng()-0.5)*8)*Math.PI/180;
-    const pt={x:0.5+0.42*Math.cos(ang),y:0.5+0.42*Math.sin(ang),letter:ch,coord:"P"+(slot+1),ring:true};
-    nodes.push(pt);ring.push(pt);
-  });
-  const path=[];
-  for(let i=0;i<ring.length;i++){
-    path.push(ring[i]);
-    if(i<ring.length-1&&i%3===1){
-      const a=ring[i],b=ring[i+1];
-      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-      const ma=Math.atan2(my-0.5,mx-0.5)+(rng()-0.5)*0.6;
-      path.push({x:0.5+0.13*Math.cos(ma),y:0.5+0.13*Math.sin(ma),inner:true});
+  function getLetters() {
+    var words = $("intent").value.split(/[^A-Za-zÄÖÜäöüß]+/).filter(Boolean);
+    if ($("stop").checked) words = words.filter(function (w) { return !STOP.has(w.toLowerCase()); });
+    var s = words.join("").toUpperCase().replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/Ü/g, "UE").replace(/[^A-Z]/g, "");
+    var arr = s.split("");
+    if ($("dedupe").checked) {
+      var seen = new Set();
+      arr = arr.filter(function (c) { if (seen.has(c)) return false; seen.add(c); return true; });
     }
+    return arr;
   }
-  return {method:"rose",points:nodes,path:path,circle:true};
-}
 
-/* ---------- SVG-Erzeugung ---------- */
-function themeColors(theme){
-  if(theme==="light")return {bg:"#fbf7ec",ink:"#241f33",line:"#241f33",grid:"rgba(36,31,51,.25)",
-    cell:"rgba(36,31,51,.34)",node:"#241f33",nodeText:"#fbf7ec",nodeRing:"rgba(36,31,51,.5)"};
-  return {bg:"#221d33",ink:"#e8dcc0",line:"#d9b46a",grid:"rgba(233,220,192,.16)",
-    cell:"rgba(233,220,192,.22)",node:"#e8dcc0",nodeText:"#221d33",nodeRing:"rgba(233,220,192,.45)"};
-}
+  function collapse(pts) {
+    return pts.filter(function (p, i) { return i === 0 || p.x !== pts[i - 1].x || p.y !== pts[i - 1].y; });
+  }
 
-function makeSVG(v,o){
-  const S=520,M=46,C=S-2*M,t=themeColors(o.theme),big=!!o.big;
-  const sx=v.method==="grid"?C/v.N:C;
-  const px=x=>M+x*sx,py=y=>M+y*sx;
-  let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+S+' '+S+'" role="img">';
-  out+='<rect x="0" y="0" width="'+S+'" height="'+S+'" fill="'+t.bg+'"/>';
+  function geoRaster(letters, w) {
+    var cell = 44, pad = 46, rows = Math.ceil(26 / w);
+    var X = function (c) { return pad + c * cell; }, Y = function (r) { return pad + r * cell; };
+    var dots = [];
+    for (var i = 0; i < 26; i++) dots.push({ x: X(i % w), y: Y(Math.floor(i / w)), label: String.fromCharCode(65 + i) });
+    var pts = collapse(letters.map(function (ch) {
+      var i = ch.charCodeAt(0) - 65, c = i % w, r = Math.floor(i / w);
+      return { ch: ch, x: X(c), y: Y(r), col: c + 1, row: r + 1 };
+    }));
+    return { type: "raster", w: w, rows: rows, cell: cell, pad: pad, W: 2 * pad + (w - 1) * cell, H: 2 * pad + (rows - 1) * cell, dots: dots, pts: pts };
+  }
 
-  if(v.method==="grid"&&o.grid){
-    for(let i=0;i<=v.N;i++){
-      const p=M+i*(C/v.N);
-      out+='<line x1="'+p+'" y1="'+M+'" x2="'+p+'" y2="'+(S-M)+'" stroke="'+t.grid+'" stroke-width="1"/>';
-      out+='<line x1="'+M+'" y1="'+p+'" x2="'+(S-M)+'" y2="'+p+'" stroke="'+t.grid+'" stroke-width="1"/>';
+  function geoKreis(letters, k) {
+    var c = 200, r = 140, dots = [], letterAt = [];
+    for (var i = 0; i < 26; i++) letterAt[(i * k) % 26] = String.fromCharCode(65 + i);
+    function ang(pos) { return pos * 2 * Math.PI / 26 - Math.PI / 2; }
+    for (var p = 0; p < 26; p++) dots.push({ x: c + r * Math.cos(ang(p)), y: c + r * Math.sin(ang(p)), ang: ang(p), label: letterAt[p], pos: p + 1 });
+    var pts = collapse(letters.map(function (ch) {
+      var pos = ((ch.charCodeAt(0) - 65) * k) % 26;
+      return { ch: ch, x: c + r * Math.cos(ang(pos)), y: c + r * Math.sin(ang(pos)), pos: pos + 1, deg: Math.round(pos * 3600 / 26) / 10 };
+    }));
+    return { type: "kreis", k: k, c: c, r: r, W: 400, H: 400, dots: dots, pts: pts, letterAt: letterAt };
+  }
+
+  function geo(letters, method, variant) {
+    return method === "raster" ? geoRaster(letters, WIDTHS[variant]) : geoKreis(letters, STEPS[variant]);
+  }
+
+  function f(n) { return Math.round(n * 10) / 10; }
+
+  function render(g, o) {
+    var s = '<svg class="' + (o.mini ? "mini" : "") + '" viewBox="0 0 ' + g.W + " " + g.H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sigille">';
+    if (!o.mini) {
+      if (g.type === "raster") {
+        if (o.grid) {
+          for (var c = 0; c < g.w; c++) s += '<line class="grid" x1="' + (g.pad + c * g.cell) + '" y1="' + g.pad + '" x2="' + (g.pad + c * g.cell) + '" y2="' + (g.pad + (g.rows - 1) * g.cell) + '"/>';
+          for (var r = 0; r < g.rows; r++) s += '<line class="grid" x1="' + g.pad + '" y1="' + (g.pad + r * g.cell) + '" x2="' + (g.pad + (g.w - 1) * g.cell) + '" y2="' + (g.pad + r * g.cell) + '"/>';
+        }
+        for (c = 0; c < g.w; c++) s += '<text class="ax" text-anchor="middle" x="' + (g.pad + c * g.cell) + '" y="' + (g.pad - 20) + '">' + (c + 1) + "</text>";
+        for (r = 0; r < g.rows; r++) s += '<text class="ax" text-anchor="end" x="' + (g.pad - 18) + '" y="' + (g.pad + r * g.cell + 4) + '">' + (r + 1) + "</text>";
+        g.dots.forEach(function (d) {
+          s += '<circle class="dot" cx="' + d.x + '" cy="' + d.y + '" r="2.5"/>';
+          if (o.labels) s += '<text class="lbl" x="' + (d.x + 6) + '" y="' + (d.y + 15) + '">' + d.label + "</text>";
+        });
+      } else {
+        s += '<circle class="ring" cx="' + g.c + '" cy="' + g.c + '" r="' + g.r + '"/>';
+        g.dots.forEach(function (d) {
+          s += '<circle class="dot" cx="' + f(d.x) + '" cy="' + f(d.y) + '" r="2.8"/>';
+          if (o.labels) {
+            s += '<text class="lbl" text-anchor="middle" x="' + f(g.c + (g.r + 22) * Math.cos(d.ang)) + '" y="' + f(g.c + (g.r + 22) * Math.sin(d.ang) + 4) + '">' + d.label + "</text>";
+            s += '<text class="lbl num" text-anchor="middle" x="' + f(g.c + (g.r - 16) * Math.cos(d.ang)) + '" y="' + f(g.c + (g.r - 16) * Math.sin(d.ang) + 3) + '">' + d.pos + "</text>";
+          }
+        });
+      }
     }
-  }
-  if(v.method==="rose"&&o.grid){
-    out+='<circle cx="'+(M+C/2)+'" cy="'+(M+C/2)+'" r="'+(0.42*C)+'" fill="none" stroke="'+t.grid+'" stroke-width="1"/>';
-    out+='<circle cx="'+(M+C/2)+'" cy="'+(M+C/2)+'" r="'+(0.13*C)+'" fill="none" stroke="'+t.grid+'" stroke-width="1" stroke-dasharray="4 5"/>';
-  }
-
-  if(v.method==="grid"&&o.labels){
-    for(let c=0;c<v.N;c++)
-      out+='<text x="'+(M+(c+0.5)*(C/v.N))+'" y="'+(M-12)+'" fill="'+t.cell+'" font-size="15" text-anchor="middle" font-family="Georgia,serif">'+String.fromCharCode(65+c)+'</text>';
-    for(let r=0;r<v.N;r++)
-      out+='<text x="'+(M-14)+'" y="'+(M+(r+0.5)*(C/v.N)+5)+'" fill="'+t.cell+'" font-size="15" text-anchor="middle" font-family="Georgia,serif">'+(r+1)+'</text>';
-    for(let i=0;i<v.cells.length;i++){
-      const col=i%v.N,row=Math.floor(i/v.N);
-      out+='<text x="'+(M+(col+0.5)*(C/v.N))+'" y="'+(M+(row+0.9)*(C/v.N))+'" fill="'+t.cell+'" font-size="13" text-anchor="middle" font-family="Georgia,serif">'+v.cells[i]+'</text>';
+    var P = g.pts;
+    if (P.length >= 2) {
+      s += '<polyline class="path" points="' + P.map(function (p) { return f(p.x) + "," + f(p.y); }).join(" ") + '"/>';
+      var sr = o.mini ? 13 : 9, half = o.mini ? 16 : 12;
+      s += '<circle class="mk" cx="' + f(P[0].x) + '" cy="' + f(P[0].y) + '" r="' + sr + '"/>';
+      var a = P[P.length - 2], b = P[P.length - 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      var nx = -dy / len * half, ny = dx / len * half;
+      s += '<line class="mk" x1="' + f(b.x - nx) + '" y1="' + f(b.y - ny) + '" x2="' + f(b.x + nx) + '" y2="' + f(b.y + ny) + '"/>';
     }
+    return s + "</svg>";
   }
 
-  const ptsStr=v.path.map(p=>px(p.x).toFixed(1)+","+py(p.y).toFixed(1)).join(" ");
-  out+='<polyline points="'+ptsStr+'" fill="none" stroke="'+t.line+'" stroke-width="'+(big?7:4)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  function update() {
+    try { localStorage.setItem("sigil-intent", $("intent").value); } catch (e) {}
+    var letters = getLetters();
+    var L = $("letters");
+    L.innerHTML = letters.length ? letters.map(function (c) { return "<span>" + c + "</span>"; }).join("") : "<em>Noch keine Buchstaben.</em>";
 
-  v.points.forEach((pt,i)=>{
-    const x=px(pt.x),y=py(pt.y);
-    if(i===0){
-      out+='<circle cx="'+x+'" cy="'+y+'" r="'+(big?16:7)+'" fill="none" stroke="'+t.nodeRing+'" stroke-width="'+(big?3:2)+'"/>';
-      out+='<circle cx="'+x+'" cy="'+y+'" r="'+(big?9:4)+'" fill="'+t.node+'"/>';
-    }else{
-      out+='<circle cx="'+x+'" cy="'+y+'" r="'+(big?11:4.5)+'" fill="'+t.node+'"/>';
+    $("m-raster").setAttribute("aria-pressed", state.method === "raster");
+    $("m-kreis").setAttribute("aria-pressed", state.method === "kreis");
+    $("m-desc").textContent = state.method === "raster"
+      ? "Jeder Buchstabe bekommt einen festen Platz in einem Zahlenraster, wie bei deiner Methode. Die Breite des Rasters verändert die Form."
+      : "Die Buchstaben liegen auf einem Kreis mit 26 Punkten. Die Schrittweite mischt die Reihenfolge, daher entsteht jedes Mal eine andere Figur.";
+
+    var V = $("variants"); V.innerHTML = "";
+    for (var i = 0; i < 4; i++) {
+      var g = geo(letters, state.method, i);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(i === state.variant));
+      b.setAttribute("aria-label", "Variante " + (i + 1));
+      b.innerHTML = '<span class="thumb">' + (g.pts.length >= 2 ? render(g, { mini: true }) : "") + "</span><span>" +
+        (state.method === "raster" ? "Breite " + WIDTHS[i] : "Schritt " + STEPS[i]) + "</span>";
+      b.addEventListener("click", (function (n) { return function () { state.variant = n; update(); }; })(i));
+      V.appendChild(b);
     }
-    if(big&&pt.letter)
-      out+='<text x="'+x+'" y="'+(y+4.5)+'" fill="'+t.nodeText+'" font-size="12" text-anchor="middle" font-family="Georgia,serif">'+pt.letter+'</text>';
-    if(big&&pt.coord&&o.labels)
-      out+='<text x="'+x+'" y="'+(y-(v.method==="rose"?24:18))+'" fill="'+t.ink+'" font-size="13" text-anchor="middle" font-family="Georgia,serif">'+pt.coord+'</text>';
-  });
 
-  const n=v.path.length;
-  if(n>=2){
-    const a=v.path[n-2],b=v.path[n-1];
-    const ang=Math.atan2(py(b.y)-py(a.y),px(b.x)-px(a.x));
-    const hx=px(b.x),hy=py(b.y),L=big?15:9;
-    out+='<line x1="'+(hx+L*Math.cos(ang+Math.PI/2)).toFixed(1)+'" y1="'+(hy+L*Math.sin(ang+Math.PI/2)).toFixed(1)+
-         '" x2="'+(hx+L*Math.cos(ang-Math.PI/2)).toFixed(1)+'" y2="'+(hy+L*Math.sin(ang-Math.PI/2)).toFixed(1)+
-         '" stroke="'+t.line+'" stroke-width="'+(big?8:5)+'" stroke-linecap="round"/>';
+    var G = geo(letters, state.method, state.variant);
+    var canvas = $("canvas");
+    if (G.pts.length < 2) {
+      canvas.innerHTML = '<div class="msg">Gib mindestens zwei verschiedene Buchstaben ein, dann erscheint die Sigille.</div>';
+    } else {
+      canvas.innerHTML = render(G, { grid: $("t-grid").checked, labels: $("t-labels").checked });
+    }
+    $("t-grid").disabled = state.method !== "raster";
+
+    var how = $("how"), table = $("gridtable"), list = $("coords");
+    if (state.method === "raster") {
+      how.innerHTML = "<p>Zeichne ein Raster mit <b>" + G.w + " Spalten</b> und <b>" + G.rows + " Zeilen</b> (Abstand zum Beispiel 1 cm). Punkt (1|1) liegt oben links. Die erste Zahl zählt nach rechts, die zweite nach unten.</p>" +
+        "<p>Setze die Punkte in der Reihenfolge der Liste und verbinde sie mit geraden Linien. Am ersten Punkt kommt ein Kreis, am letzten ein Querstrich.</p>" +
+        "<p>So liegt das Alphabet im Raster:</p>";
+      var rowsTxt = [];
+      for (var r = 0; r < G.rows; r++) {
+        var line = [];
+        for (var c = 0; c < G.w; c++) { var idx = r * G.w + c; if (idx < 26) line.push(String.fromCharCode(65 + idx)); }
+        rowsTxt.push("Zeile " + (r + 1) + ":  " + line.join(" "));
+      }
+      table.textContent = rowsTxt.join("\n");
+      list.innerHTML = G.pts.map(function (p, i) { return "<li>" + (i + 1) + ". " + p.ch + " → <b>(" + p.col + "|" + p.row + ")</b></li>"; }).join("");
+    } else {
+      how.innerHTML = "<p>Zeichne einen Kreis und teile ihn in <b>26 gleiche Abschnitte</b> (je 13,8°). Punkt 1 liegt oben, dann zählst du im Uhrzeigersinn weiter.</p>" +
+        "<p>Setze die Punkte in der Reihenfolge der Liste und verbinde sie mit geraden Linien. Am ersten Punkt kommt ein Kreis, am letzten ein Querstrich.</p>" +
+        "<p>So liegen die Buchstaben auf dem Kreis (Punkt 1 bis 26):</p>";
+      table.textContent = G.letterAt.join(" ");
+      list.innerHTML = G.pts.map(function (p, i) { return "<li>" + (i + 1) + ". " + p.ch + " → <b>Punkt " + p.pos + "</b> · " + p.deg + "°</li>"; }).join("");
+    }
+    window.__geo = G;
   }
-  out+='</svg>';
-  return out;
-}
 
-/* ---------- Zustand & UI ---------- */
-const state={intent:"",letters:[],removed:new Set(),grid:[],rose:[],selected:null,salt:0};
-const $=id=>document.getElementById(id);
+  function coordText() {
+    var G = window.__geo; if (!G || G.pts.length < 2) return "";
+    var head = state.method === "raster"
+      ? "Raster " + G.w + " x " + G.rows + ", Punkt (1|1) oben links, erste Zahl nach rechts, zweite nach unten"
+      : "Kreis mit 26 Punkten, Punkt 1 oben, im Uhrzeigersinn, Schrittweite " + G.k;
+    return head + "\n" + G.pts.map(function (p, i) {
+      return (i + 1) + ". " + p.ch + " -> " + (G.type === "raster" ? "(" + p.col + "|" + p.row + ")" : "Punkt " + p.pos + " (" + p.deg + " Grad)");
+    }).join("\n");
+  }
 
-function activeLetters(){return state.letters.filter((_,i)=>!state.removed.has(i));}
-
-function renderChips(){
-  const row=$("letterRow");row.innerHTML="";
-  state.letters.forEach((ch,i)=>{
-    const el=document.createElement("span");
-    el.className="chip"+(state.removed.has(i)?" off":"");
-    el.innerHTML=ch+"<small>"+(i+1)+"</small>";
-    el.onclick=()=>{
-      if(state.removed.has(i))state.removed.delete(i);else state.removed.add(i);
-      renderChips();generate();
+  $("copy").addEventListener("click", function () {
+    var t = coordText(), st = $("status");
+    if (!t) { st.textContent = "Noch keine Sigille zum Kopieren."; return; }
+    var fail = function () {
+      var range = document.createRange(); range.selectNodeContents($("coords"));
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      st.textContent = "Kopieren nicht möglich. Die Liste ist markiert, kopiere sie von Hand.";
     };
-    row.appendChild(el);
+    try {
+      navigator.clipboard.writeText(t).then(function () { st.textContent = "Kopiert."; }, fail);
+    } catch (e) { fail(); }
   });
-  $("letterHint").style.display=state.letters.length?"block":"none";
-}
 
-function generate(){
-  const L=activeLetters();
-  if(L.length<2){$("msg").className="msg err";$("msg").textContent="Zu wenige Buchstaben übrig — mindestens zwei brauch ich.";return;}
-  const key=L.join("");
-  state.grid=[0,1,2].map(i=>gridVariant(key,state.salt+"g"+i));
-  state.rose=[0,1,2].map(i=>roseVariant(key,state.salt+"r"+i));
-  renderVariants();
-  $("results").style.display="block";
-  if(state.selected){
-    const all=state.grid.concat(state.rose);
-    const same=all.find(v=>v.method===state.selected.method&&v.seedName===state.selected.seedName);
-    select(same||state.grid[0],true);
-  }
-}
-
-function renderVariants(){
-  [["gridVariants",state.grid,"Raster"],["roseVariants",state.rose,"Kreisrose"]].forEach(function(entry){
-    const box=$(entry[0]);box.innerHTML="";
-    entry[1].forEach(function(v,i){
-      v.seedName=entry[2]+"-"+(i+1);
-      const card=document.createElement("div");card.className="card";
-      card.innerHTML='<h3>'+entry[2]+' · Variante '+(i+1)+'</h3>'+
-        makeSVG(v,{big:false,grid:true,labels:false,theme:"dark"})+
-        '<div class="row"><button data-pick="'+v.seedName+'">Auswählen</button></div>';
-      card.querySelector("[data-pick]").onclick=function(){select(v,false);};
-      box.appendChild(card);
-    });
+  $("m-raster").addEventListener("click", function () { state.method = "raster"; state.variant = 0; update(); });
+  $("m-kreis").addEventListener("click", function () { state.method = "kreis"; state.variant = 0; update(); });
+  ["intent", "stop", "dedupe", "t-grid", "t-labels"].forEach(function (id) {
+    $(id).addEventListener(id === "intent" ? "input" : "change", update);
   });
-}
-
-function select(v,skipScroll){
-  state.selected=v;
-  $("sheetTitle").textContent=(v.method==="grid"?"Methode I — Raster":"Methode II — Kreisrose")+" · "+v.seedName;
-  $("sheetSeq").textContent=activeLetters().join(" · ");
-  renderSheet();
-  $("sheet").style.display="block";
-  if(!skipScroll)$("sheet").scrollIntoView({behavior:"smooth"});
-}
-
-function renderSheet(){
-  const v=state.selected;if(!v)return;
-  const o={big:true,theme:"light",grid:$("optGrid").checked,labels:$("optLabels").checked};
-  $("sheetSvg").innerHTML=makeSVG(v,o);
-  const box=$("waypoints");box.innerHTML="";
-  v.points.forEach(function(pt,i){
-    const el=document.createElement("span");el.className="wp";
-    el.innerHTML="<b>"+(i+1)+".</b>"+pt.letter+" · "+pt.coord;
-    box.appendChild(el);
-  });
-}
-
-/* ---------- Ereignisse ---------- */
-$("btnCreate").onclick=function(){
-  const raw=$("intent").value.trim();
-  if(!raw){$("msg").className="msg err";$("msg").textContent="Gib mir zuerst eine Absicht.";return;}
-  const opts={dedupe:$("optDedupe").checked,fold:$("optFold").checked,stopwords:$("optStopwords").checked};
-  const L=extractLetters(raw,opts);
-  if(L.length<2){$("msg").className="msg err";$("msg").textContent="Diese Absicht ergibt weniger als zwei Buchstaben — formulier sie etwas länger.";return;}
-  state.intent=raw;state.letters=L;state.removed=new Set();state.selected=null;state.salt=0;
-  $("msg").className="msg ok";
-  $("msg").textContent="Buchstabenfolge: "+L.join(" ")+"  ("+L.length+" Zeichen)";
-  renderChips();generate();
-  $("results").scrollIntoView({behavior:"smooth"});
-};
-
-$("btnReshuffle").onclick=function(){state.salt++;state.selected=null;generate();};
-$("optGrid").onchange=renderSheet;
-$("optLabels").onchange=renderSheet;
-
-$("btnPrint").onclick=function(){
-  const v=state.selected;if(!v)return;
-  $("printArea").innerHTML=
-    '<h1>Sigil — '+escapeHtml(v.seedName)+'</h1>'+
-    '<p class="sub">Absicht: „'+escapeHtml(state.intent)+'“ · Buchstaben: '+activeLetters().join(" ")+'</p>'+
-    makeSVG(v,{big:true,theme:"light",grid:$("optGrid").checked,labels:$("optLabels").checked})+
-    '<p class="wps">Wegpunkte: '+v.points.map(function(p,i){return (i+1)+". "+p.letter+" ("+p.coord+")";}).join(" &nbsp;→&nbsp; ")+'</p>';
-  window.print();
-};
-
-$("btnDownload").onclick=function(){
-  const v=state.selected;if(!v)return;
-  const svg=makeSVG(v,{big:true,theme:"light",grid:$("optGrid").checked,labels:$("optLabels").checked});
-  const blob=new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+svg],{type:"image/svg+xml"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download="sigil-"+v.seedName.replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".svg";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-};
-
-document.querySelectorAll(".examples button").forEach(function(b){
-  b.onclick=function(){$("intent").value=b.getAttribute("data-ex");$("intent").focus();};
-});
-
-function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  update();
+})();
 </script>
 </body>
 </html>
