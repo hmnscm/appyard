@@ -16,6 +16,7 @@ Eine kleine, eigenständige Web-App (eine einzige `index.html`) zum Erstellen vo
    - Die Wegpunktliste und das Alphabet-Layout lassen sich per Knopf **kopieren**.
 6. **Drucken** — der Knopf erzeugt eine einseitige Druckansicht (Zeichnung, Alphabet-Layout, Koordinatenliste). Das funktioniert nur in der eigenständigen Seite, nicht in eingebetteten Vorschauen.
 7. Oben wechselst du zwischen **Werkstatt** und **Ritual**. Der Ritual-Reiter führt in sieben abhakbaren Schritten durch das Verfahren (Absicht, Zeichnen, Vorbereiten, Gnosis, Abschuss, Loslassen, Handeln). Bei der Gnosis stehen vier Wege zur Wahl: Stille, Bewegung, Fixieren, Höhepunkt. Der Stand der Häkchen wird lokal im Browser gespeichert.
+8. Der Reiter **Zeichen** zeigt Schritt für Schritt, wie man Pentagramm, Pentakel, Hexagramm und Chaosstern von Hand zeichnet, mit kurzer Erklärung der Bedeutung. Dazu gibt es einen Hinweis zu den überlieferten Siegeln von Geistern und Dämonen (mit Quellenlinks, ohne Nachzeichnung).
 
 Gleiche Absicht + gleiches Muster = gleiches Sigil — alles ist deterministisch, kein Zufall. Die Absicht wird lokal im Browser gespeichert.
 

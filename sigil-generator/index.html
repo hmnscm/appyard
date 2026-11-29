@@ -135,7 +135,24 @@ svg.mini .mk { stroke-width: 7; }
 .status { color: var(--muted); font-size: 0.85rem; }
 @media (prefers-reduced-motion: no-preference) { .btn, .variants button { transition: border-color .15s, background .15s; } }
 [hidden] { display: none !important; }
-.viewnav { max-width: 360px; }
+.viewnav { max-width: 480px; grid-template-columns: repeat(3, 1fr); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.zwrap { max-width: 760px; display: grid; gap: 16px; min-width: 0; }
+.zfig { background: var(--panel-2); border-radius: 8px; padding: 8px; display: grid; place-items: center; }
+.zfig svg { width: 100%; max-width: 420px; height: auto; }
+svg .zl { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+svg .zg { fill: none; stroke: var(--dot); stroke-width: 1.4; stroke-dasharray: 4 4; }
+svg .zd { fill: var(--dot); }
+svg .zn { fill: var(--muted); font: 500 12px var(--font-mono); text-anchor: middle; }
+svg .cur .zl { stroke: var(--accent); }
+svg .cur .zd { fill: var(--accent); }
+.zctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.zcount { font: 500 0.85rem var(--font-mono); color: var(--muted); }
+.ztext { margin: 0; max-width: 62ch; }
+.zinfo p { margin: 0 0 8px; max-width: 66ch; }
+.zinfo p:last-child { margin: 0; }
+.zinfo a { color: var(--accent); }
+.zinfo h3 { font: 600 1.05rem/1.3 var(--font-display); margin: 0 0 8px; }
 .btn.small { padding: 6px 12px; font-size: 0.85rem; }
 .ritual-wrap { max-width: 760px; display: grid; gap: 16px; min-width: 0; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
@@ -185,6 +202,7 @@ body { margin: 0; }
   <nav class="seg viewnav" role="group" aria-label="Bereich wählen">
     <button type="button" id="v-werk" aria-pressed="true">Werkstatt</button>
     <button type="button" id="v-ritual" aria-pressed="false">Ritual</button>
+    <button type="button" id="v-zeichen" aria-pressed="false">Zeichen</button>
   </nav>
 
   <div class="layout" id="view-werk">
@@ -246,6 +264,31 @@ body { margin: 0; }
         <h2>Gut zu wissen</h2>
         <p>Mach das ausgeschlafen und nüchtern, ohne Substanzen und ohne Schlafentzug als Abkürzung.</p>
         <p>Bei Schwindel, Panik oder Herzrasen: normal weiteratmen und aufhören. Die Wirkung einer Sigille liegt in Fokus und Handeln. Bei Gesundheitsthemen ersetzt sie keine Behandlung.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-zeichen" hidden>
+    <div class="zwrap">
+      <div class="panel">
+        <h2>Zeichen zum Nachzeichnen</h2>
+        <div class="gn" id="z-pick" role="group" aria-label="Zeichen wählen" style="margin:0 0 12px"></div>
+        <div class="zfig" id="z-fig"></div>
+        <div class="zctl" style="margin-top:12px">
+          <button type="button" class="btn small" id="z-prev">Zurück</button>
+          <button type="button" class="btn small" id="z-next">Weiter</button>
+          <span class="zcount" id="z-count"></span>
+        </div>
+        <p class="ztext" id="z-text" style="margin-top:10px" aria-live="polite"></p>
+      </div>
+      <div class="panel zinfo" id="z-info"></div>
+      <div class="panel zinfo">
+        <h2>Siegel von Geistern und Dämonen</h2>
+        <p>Die bekannten Dämonensiegel stehen in alten Zauberbüchern, den Grimoires. Die meisten stammen aus dem <i>Lemegeton</i> (Lesser Key of Solomon), das Mitte des 17. Jahrhunderts aus älteren Quellen zusammengestellt wurde. Dass es von König Salomo stammt, behauptet das Werk nur selbst.</p>
+        <p>In dieser Tradition ist das Siegel wie die Unterschrift oder der Ausweis eines Geistes. Der Magier zeichnet oder trägt es im Ritual, es dient als Zeichen der Autorität und als Fokus. Zur Beschwörung gehören außerdem Name, Kreis und Anrufungen. Das Siegel allein reicht nicht.</p>
+        <p>Das Siegel Luzifers stammt aus dem <i>Grimorium Verum</i>. Lilith kommt im Lemegeton nicht vor, ihre Siegel sind meist neuzeitlich und uneinheitlich.</p>
+        <p>Anders als bei der Sigillen-Werkstatt sind diese Siegel überliefert und werden nicht aus deiner Absicht gebaut. Ich zeichne sie hier nicht nach, weil es auf die genaue Vorlage ankommt. Schau sie in der Quelle an: <a href="https://en.wikipedia.org/wiki/List_of_sigils_of_demons" target="_blank" rel="noopener">Liste der Dämonensiegel</a> und <a href="https://www.gutenberg.org/ebooks/72679" target="_blank" rel="noopener">Lesser Key of Solomon (Goetia)</a>.</p>
+        <p>Beschwörungen gelten als intensivere Praxis. Mach sie nur nüchtern, ausgeschlafen und ohne Druck, und brich bei Angst oder Unruhe ab. Die Bedeutungen der Zeichen sind Tradition und Deutung, kein Beleg für eine Wirkung.</p>
       </div>
     </div>
   </section>
@@ -458,19 +501,127 @@ body { margin: 0; }
     $("steps").innerHTML = h;
   }
 
-  function show(v) {
-    var r = v === "ritual";
-    $("view-werk").hidden = r;
-    $("view-ritual").hidden = !r;
-    $("v-werk").setAttribute("aria-pressed", String(!r));
-    $("v-ritual").setAttribute("aria-pressed", String(r));
-    if (r) renderRitual();
+  var ZC = 150, ZR = 105;
+  function zp(n, k) { var a = -Math.PI / 2 + k * 2 * Math.PI / n; return [ZC + ZR * Math.cos(a), ZC + ZR * Math.sin(a)]; }
+  function zline(a, b) { return '<line class="zl" x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '"/>'; }
+  function zcirc(r, cls) { return '<circle class="' + cls + '" cx="150" cy="150" r="' + r + '"/>'; }
+  function zdots(n) {
+    var s = "";
+    for (var k = 0; k < n; k++) {
+      var p = zp(n, k), a = -Math.PI / 2 + k * 2 * Math.PI / n;
+      s += '<circle class="zd" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="4"/><text class="zn" x="' + f(ZC + (ZR + 30) * Math.cos(a)) + '" y="' + f(ZC + (ZR + 30) * Math.sin(a) + 4) + '">' + (k + 1) + "</text>";
+    }
+    return s;
   }
-  function go(v) { show(v); try { location.hash = v === "ritual" ? "ritual" : "werkstatt"; } catch (e) {} }
+  function zarrow(deg) {
+    var a = deg * Math.PI / 180, tip = [ZC + ZR * Math.cos(a), ZC + ZR * Math.sin(a)], s = zline([ZC, ZC], tip);
+    [-0.45, 0.45].forEach(function (d) { s += zline(tip, [tip[0] - 20 * Math.cos(a + d), tip[1] - 20 * Math.sin(a + d)]); });
+    return s;
+  }
+  var STAR5 = [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]];
+  function zl5(i) { return zline(zp(5, STAR5[i][0]), zp(5, STAR5[i][1])); }
+  var SY = {
+    pentagramm: {
+      name: "Pentagramm",
+      steps: [
+        { t: "Zeichne einen Hilfskreis. Er hält alle Spitzen gleich weit vom Mittelpunkt.", d: zcirc(ZR, "zg") },
+        { t: "Setze fünf Punkte auf den Kreis: den ersten oben, die anderen im Abstand von 72 Grad (Geodreieck vom Mittelpunkt aus). Nummeriere sie im Uhrzeigersinn.", d: zdots(5) },
+        { t: "Verbinde Punkt 1 mit Punkt 3. Du springst immer einen Punkt über.", d: zl5(0) },
+        { t: "Weiter von 3 nach 5.", d: zl5(1) },
+        { t: "Von 5 nach 2.", d: zl5(2) },
+        { t: "Von 2 nach 4.", d: zl5(3) },
+        { t: "Von 4 zurück nach 1. Der Stern ist geschlossen und in einem Zug gezeichnet. Den Hilfskreis kannst du wegradieren.", d: zl5(4) }
+      ],
+      info: [
+        "Der fünfzackige Stern wird in einem Zug gezeichnet. Den Pythagoreern wird er als Zeichen der Gesundheit zugeschrieben, und in seinen Proportionen steckt der Goldene Schnitt.",
+        "In der westlichen Magie stehen die fünf Spitzen für die vier Elemente Erde, Wasser, Luft und Feuer und für den Geist. Die Spitze oben bedeutet: Der Geist steht über der Materie.",
+        "Mit der Spitze nach unten wurde das Zeichen im 19. Jahrhundert durch Éliphas Lévi als Gegenstück gedeutet, und viele verbinden es heute mit Satanismus. Das ist eine spätere Deutung, kein altes Gesetz."
+      ]
+    },
+    pentakel: {
+      name: "Pentakel",
+      steps: [
+        { t: "Zeichne einen Kreis. Er gehört hier zum Zeichen und bleibt stehen.", d: zcirc(ZR, "zl") },
+        { t: "Setze fünf Punkte auf den Kreis: den ersten oben, die anderen im Abstand von 72 Grad. Nummeriere sie im Uhrzeigersinn.", d: zdots(5) },
+        { t: "Zeichne den Stern in einem Zug: 1 nach 3, 3 nach 5, 5 nach 2, 2 nach 4, 4 nach 1.", d: zl5(0) + zl5(1) + zl5(2) + zl5(3) + zl5(4) },
+        { t: "Ziehe einen zweiten Kreis außen herum. In den Ring dazwischen kommen traditionell Namen oder Zeichen.", d: zcirc(ZR + 16, "zl") }
+      ],
+      info: [
+        "Das Pentakel ist ein Pentagramm im Kreis. Der Kreis schließt die Kraft ein und schützt, deshalb gilt es als Schutz- und Talismanzeichen.",
+        "Bei Wicca ist es das Hauptsymbol. In der zeremoniellen Magie ist ein Pentakel oft eine Scheibe mit Namen und Zeichen im äußeren Ring.",
+        "Im Tarot steht „Pentakel“ für die Münzen, also für Besitz und die materielle Welt."
+      ]
+    },
+    hexagramm: {
+      name: "Hexagramm",
+      steps: [
+        { t: "Zeichne einen Hilfskreis.", d: zcirc(ZR, "zg") },
+        { t: "Stelle den Zirkel auf den Radius des Kreises. Setze die Spitze oben auf den Kreis und markiere von dort nacheinander Bögen. Es ergeben sich genau sechs Punkte, nummeriere sie im Uhrzeigersinn.", d: zdots(6) },
+        { t: "Verbinde die Punkte 1, 3 und 5 zu einem Dreieck mit der Spitze nach oben.", d: zline(zp(6, 0), zp(6, 2)) + zline(zp(6, 2), zp(6, 4)) + zline(zp(6, 4), zp(6, 0)) },
+        { t: "Verbinde die Punkte 2, 4 und 6 zu einem zweiten Dreieck mit der Spitze nach unten. Fertig.", d: zline(zp(6, 1), zp(6, 3)) + zline(zp(6, 3), zp(6, 5)) + zline(zp(6, 5), zp(6, 1)) }
+      ],
+      info: [
+        "Zwei ineinander gelegte Dreiecke. Das Dreieck mit der Spitze nach oben steht für Feuer, das mit der Spitze nach unten für Wasser. Zusammen drücken sie „wie oben, so unten“ aus.",
+        "Das Zeichen ist auch der Davidstern (Magen David) und damit ein zentrales jüdisches Symbol. In der Magie heißt es oft Salomos Siegel.",
+        "In der Tradition der Golden Dawn und Crowleys gibt es Rituale, bei denen Hexagramme in die Luft gezeichnet werden."
+      ]
+    },
+    chaosstern: {
+      name: "Chaosstern",
+      steps: [
+        { t: "Markiere den Mittelpunkt und ziehe einen Hilfskreis.", d: zcirc(ZR, "zg") + '<circle class="zd" cx="150" cy="150" r="4"/>' },
+        { t: "Zeichne vier Pfeile nach oben, rechts, unten und links. Jeder Pfeil ist eine Linie mit einer Spitze aus zwei kurzen Strichen.", d: zarrow(-90) + zarrow(0) + zarrow(90) + zarrow(180) },
+        { t: "Dazwischen kommen vier Pfeile in den Diagonalen, jeweils 45 Grad versetzt. Fertig, es sind acht Pfeile.", d: zarrow(-45) + zarrow(45) + zarrow(135) + zarrow(-135) }
+      ],
+      info: [
+        "Acht Pfeile, die von der Mitte in alle Richtungen zeigen. Das Zeichen stammt aus den Fantasy-Romanen von Michael Moorcock, wurde später von Chaosmagiern aufgegriffen und gilt als ihr Symbol.",
+        "Für die Chaosmagie steht es für Freiheit: Statt einer Richtung (Ordnung) gibt es viele, und du wählst dein Weltbild je nach Ziel. Das passt zum Paradigmenwechsel."
+      ]
+    }
+  };
+  var zSym = "pentagramm", zStep = 1;
+  function renderZeichen() {
+    var s = SY[zSym], n = s.steps.length;
+    if (zStep > n) zStep = n;
+    if (zStep < 1) zStep = 1;
+    $("z-pick").innerHTML = Object.keys(SY).map(function (k) {
+      return '<button type="button" data-z="' + k + '" aria-pressed="' + (k === zSym) + '">' + SY[k].name + "</button>";
+    }).join("");
+    var g = "";
+    for (var i = 0; i < zStep; i++) g += (i === zStep - 1 ? '<g class="cur">' : "<g>") + s.steps[i].d + "</g>";
+    $("z-fig").innerHTML = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + s.name + ", Schritt " + zStep + '">' + g + "</svg>";
+    $("z-count").textContent = "Schritt " + zStep + " von " + n;
+    $("z-text").textContent = s.steps[zStep - 1].t;
+    $("z-prev").disabled = zStep <= 1;
+    $("z-next").disabled = zStep >= n;
+    $("z-info").innerHTML = "<h3>" + s.name + "</h3>" + s.info.map(function (p) { return "<p>" + p + "</p>"; }).join("");
+  }
+  $("z-pick").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    zSym = b.getAttribute("data-z"); zStep = 1; renderZeichen();
+  });
+  $("z-prev").addEventListener("click", function () { zStep--; renderZeichen(); });
+  $("z-next").addEventListener("click", function () { zStep++; renderZeichen(); });
 
-  $("v-werk").addEventListener("click", function () { go("werk"); });
-  $("v-ritual").addEventListener("click", function () { go("ritual"); });
-  window.addEventListener("hashchange", function () { show(location.hash === "#ritual" ? "ritual" : "werk"); });
+  var VIEWS = ["werk", "ritual", "zeichen"];
+  var HASHES = { werk: "werkstatt", ritual: "ritual", zeichen: "zeichen" };
+  function viewFromHash() {
+    var h = (location.hash || "").replace("#", "");
+    return h === "ritual" ? "ritual" : h === "zeichen" ? "zeichen" : "werk";
+  }
+  function show(v) {
+    VIEWS.forEach(function (n) {
+      $("view-" + n).hidden = n !== v;
+      $("v-" + n).setAttribute("aria-pressed", String(n === v));
+    });
+    if (v === "ritual") renderRitual();
+    if (v === "zeichen") renderZeichen();
+  }
+  function go(v) { show(v); try { location.hash = HASHES[v]; } catch (e) {} }
+
+  VIEWS.forEach(function (n) { $("v-" + n).addEventListener("click", function () { go(n); }); });
+  window.addEventListener("hashchange", function () { show(viewFromHash()); });
   $("steps").addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b) return;
@@ -487,7 +638,7 @@ body { margin: 0; }
     done[i] = e.target.checked; saveSteps();
   });
   $("r-reset").addEventListener("click", function () { done = {}; saveSteps(); renderRitual(); });
-  show(location.hash === "#ritual" ? "ritual" : "werk");
+  show(viewFromHash());
 
   $("print").addEventListener("click", function () {
     try { window.print(); } catch (e) {}
