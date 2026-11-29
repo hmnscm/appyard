@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Sigil-Generator</title>
+<style>
+  :root{
+    --bg:#12101c; --panel:#1d1930; --panel2:#251f3d; --ink:#e8dcc0; --dim:#a99c86;
+    --gold:#d9b46a; --gold-dim:#8f7a4e; --line:#372f55; --ok:#9ecf9a; --err:#e08a8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,'Times New Roman',serif;}
+  header{padding:2.2rem 1rem 1rem;text-align:center}
+  header h1{margin:0;font-weight:normal;letter-spacing:.12em;font-size:1.7rem;color:var(--gold)}
+  header p{margin:.4rem 0 0;color:var(--dim);font-style:italic}
+  main{max-width:980px;margin:0 auto;padding:0 1rem 4rem}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1.2rem 0}
+  label{display:block;margin:.2rem 0}
+  textarea{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:.7rem .9rem;font:inherit;font-size:1.05rem;resize:vertical}
+  textarea:focus{outline:1px solid var(--gold-dim)}
+  .options{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin:.7rem 0}
+  .options label{display:flex;align-items:center;gap:.45rem;color:var(--dim);font-size:.95rem;cursor:pointer}
+  .options input{accent-color:var(--gold)}
+  button{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:.5rem 1.1rem;cursor:pointer;transition:border-color .15s,color .15s}
+  button:hover{border-color:var(--gold-dim);color:var(--gold)}
+  button.primary{background:var(--gold);color:#1c1626;border-color:var(--gold);font-size:1.05rem;padding:.65rem 1.6rem}
+  button.primary:hover{background:#e6c57e;color:#1c1626}
+  .examples{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
+  .examples button{font-size:.85rem;padding:.3rem .8rem;color:var(--dim);border-style:dashed}
+  .msg{margin:.7rem 0 0;font-size:.95rem}
+  .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+  .letters{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}
+  .letters .chip{border:1px solid var(--gold-dim);border-radius:8px;min-width:2.1rem;text-align:center;
+    padding:.25rem .45rem;cursor:pointer;user-select:none;background:var(--panel2)}
+  .letters .chip small{display:block;font-size:.62rem;color:var(--dim)}
+  .letters .chip.off{opacity:.28;text-decoration:line-through}
+  .hint{color:var(--dim);font-size:.85rem;margin:.4rem 0 0}
+  .methodhead{margin:2.2rem 0 .6rem}
+  .methodhead h2{margin:0;font-weight:normal;color:var(--gold);letter-spacing:.08em}
+  .methodhead p{margin:.2rem 0 0;color:var(--dim);font-size:.92rem;font-style:italic}
+  .variants{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1rem}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:.9rem;text-align:center}
+  .card h3{margin:.1rem 0 .6rem;font-weight:normal;font-size:1rem;color:var(--ink)}
+  .card svg{width:100%;height:auto;border-radius:8px}
+  .card .row{display:flex;gap:.5rem;justify-content:center;margin-top:.7rem}
+  .card .row button{font-size:.88rem;padding:.35rem .8rem}
+  #sheet{margin-top:2.5rem}
+  #sheet .sheetgrid{display:grid;grid-template-columns:minmax(280px,1.4fr) minmax(220px,1fr);gap:1.4rem;align-items:start}
+  @media (max-width:760px){#sheet .sheetgrid{grid-template-columns:1fr}}
+  #sheetSvg svg{width:100%;height:auto;background:#fbf7ec;border:1px solid var(--line);border-radius:10px}
+  .sheetcontrols{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:.8rem 0;align-items:center}
+  .sheetcontrols label{display:flex;gap:.4rem;align-items:center;color:var(--dim);font-size:.92rem;cursor:pointer;margin:0}
+  .sheetcontrols input{accent-color:var(--gold)}
+  .wp-title{color:var(--gold);letter-spacing:.06em;margin:1rem 0 .4rem;font-size:1.02rem}
+  .waypoints{display:flex;flex-wrap:wrap;gap:.45rem}
+  .wp{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.25rem .6rem;font-size:.92rem}
+  .wp b{color:var(--gold);font-weight:normal;margin-right:.4rem}
+  .seq{color:var(--dim);font-size:.95rem;margin:.6rem 0}
+  .seq b{color:var(--ink);letter-spacing:.15em;font-weight:normal}
+  .howto h3{font-weight:normal;color:var(--gold);letter-spacing:.06em;margin:1.6rem 0 .4rem}
+  .howto ol{color:var(--dim);padding-left:1.3rem;margin:.3rem 0}
+  .howto li{margin:.25rem 0}
+  .center{text-align:center;margin:1.6rem 0 .4rem}
+  .print-only{display:none}
+  @media print{
+    body > main, header{display:none !important}
+    body{background:#fff;color:#111}
+    #printArea{display:block !important;padding:8mm;font-family:Georgia,serif}
+    #printArea h1{font-size:16pt;font-weight:normal;letter-spacing:.08em}
+    #printArea .sub{color:#555;font-style:italic;margin:0 0 4mm}
+    #printArea svg{width:170mm;height:170mm}
+    #printArea .wps{margin-top:4mm;font-size:10pt;color:#333}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>✶ Sigil-Generator ✶</h1>
+  <p>Absicht eingeben &middot; zwei Methoden &middot; Koordinatenblatt zum Abzeichnen auf Papier</p>
+</header>
+<main>
+
+  <section class="panel" id="inputPanel">
+    <label for="intent">Deine Absicht (im Präsens, positiv formuliert)</label>
+    <textarea id="intent" rows="2" placeholder="Ich will ruhig und klar bleiben."></textarea>
+    <div class="options">
+      <label><input type="checkbox" id="optDedupe" checked> Doppelte Buchstaben entfernen</label>
+      <label><input type="checkbox" id="optFold" checked> Umlaute &amp; ß vereinfachen (ä→a, ö→o, ü→u, ß→s)</label>
+      <label><input type="checkbox" id="optStopwords" checked> Wörter ohne Kraft weglassen (ich, will, und, mein …)</label>
+    </div>
+    <button class="primary" id="btnCreate">Sigil erschaffen</button>
+    <div class="examples">
+      <span style="color:var(--dim);font-size:.85rem;align-self:center">Beispiele:</span>
+      <button data-ex="Ich will ruhig und klar bleiben.">ruhig &amp; klar</button>
+      <button data-ex="Ich will neue Arbeit finden.">neue Arbeit</button>
+      <button data-ex="Ich will Geld in mein Leben ziehen.">Geld anziehen</button>
+      <button data-ex="Ich will meine Gesundheit stärken.">Gesundheit</button>
+    </div>
+    <p class="msg" id="msg"></p>
+    <div class="letters" id="letterRow"></div>
+    <p class="hint" id="letterHint" style="display:none">Buchstaben antippen, um sie zu entfernen bzw. zurückzuholen.</p>
+  </section>
+
+  <section id="results" style="display:none">
+    <div class="methodhead">
+      <h2>Methode I — Raster</h2>
+      <p>Die Buchstaben liegen verstreut in einem 6&times;6-Raster; der Pfad verbindet sie in der Reihenfolge der Absicht.</p>
+    </div>
+    <div class="variants" id="gridVariants"></div>
+    <div class="methodhead">
+      <h2>Methode II — Kreisrose</h2>
+      <p>Die Buchstaben sitzen auf einem Kreis; der Pfad schwingt durch sie hindurch, immer wieder zur Mitte zurück.</p>
+    </div>
+    <div class="variants" id="roseVariants"></div>
+    <div class="center"><button id="btnReshuffle">↻ Andere Varianten würfeln</button></div>
+  </section>
+
+  <section id="sheet" style="display:none">
+    <div class="panel">
+      <h2 id="sheetTitle" style="margin:0 0 .3rem;font-weight:normal;color:var(--gold);letter-spacing:.08em"></h2>
+      <p class="seq">Buchstabenfolge: <b id="sheetSeq"></b></p>
+      <div class="sheetgrid">
+        <div id="sheetSvg"></div>
+        <div>
+          <div class="wp-title">Wegpunkte zum Übertragen</div>
+          <div class="waypoints" id="waypoints"></div>
+          <div class="sheetcontrols">
+            <label><input type="checkbox" id="optGrid" checked> Hilfslinien zeigen</label>
+            <label><input type="checkbox" id="optLabels" checked> Koordinaten zeigen</label>
+          </div>
+          <div class="sheetcontrols">
+            <button class="primary" id="btnPrint">🖨 Drucken</button>
+            <button id="btnDownload">⤓ SVG herunterladen</button>
+          </div>
+          <div class="howto">
+            <h3>So überträgst du das Sigil auf Papier</h3>
+            <ol>
+              <li>Kreide oder Bleistift: dieselben Hilfslinien leicht aufs Blatt (Raster: Spalten A–F, Zeilen 1–6 — oder Kreis mit den Markierungen P1, P2, …).</li>
+              <li>Die Wegpunkte setzen und die Punkte mit einem Zug verbinden — am besten in einem Schwung, ohne abzusetzen.</li>
+              <li>Hilfslinien wegradieren, dann das Sigil nach Wunsch vereinfachen, verdicken oder stilisieren.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<div id="printArea" class="print-only"></div>
+
+<script>
+"use strict";
+
+/* ---------- deterministischer Zufall ---------- */
+function xmur3(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^=h>>>16)>>>0;};}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function rngFrom(key,salt){const s=xmur3(key+"::"+salt);return mulberry32(s());}
+function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------- Buchstaben aus der Absicht ---------- */
+const STOP=new Set(["ICH","WILL","UND","DER","DIE","DAS","DASS","EIN","EINE","EINEN","EINEM","EINER",
+"MEIN","MEINE","MEINEN","MEINEM","IST","SIND","WAR","ZU","AUF","MIT","FÜR","VON","AUS","BEI","NACH",
+"ALS","AUCH","NOCH","SCHON","NUR","MEHR","SEHR","IM","IN","DEN","DEM","DES","SIE","ER","ES","WIR",
+"WIRD","WERDEN","WURDE","SEIN","HABE","HAT","HABEN","MIR","MICH","SO","WIE","Nicht".toUpperCase()]);
+
+function extractLetters(raw,opts){
+  let text=raw;
+  if(opts.fold){text=text.replace(/ä/gi,"A").replace(/ö/gi,"O").replace(/ü/gi,"U").replace(/ß/gi,"S");}
+  text=text.toUpperCase();
+  let words=text.split(/[^A-ZÄÖÜ]+/).filter(Boolean);
+  if(opts.stopwords)words=words.filter(w=>!STOP.has(w));
+  let seq=words.join("").replace(/[^A-Z]/g,"");
+  if(opts.dedupe){const seen=new Set();seq=seq.split("").filter(c=>!seen.has(c)&&(seen.add(c),true)).join("");}
+  return seq.split("");
+}
+
+/* ---------- Methode I: Raster ---------- */
+function gridVariant(letters,seedStr){
+  const rng=rngFrom(letters.join("")+"#"+seedStr,"grid");
+  const N=6,total=N*N,cellOf={},used=new Set();
+  letters.forEach(ch=>{let i,guard=0;do{i=Math.floor(rng()*total);guard++;}while(used.has(i)&&guard<500);used.add(i);cellOf[ch]=i;});
+  const pool=shuffle("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").filter(c=>!(c in cellOf)),rng);
+  let k=0;const cells=new Array(total);
+  for(let i=0;i<total;i++){
+    if(used.has(i)){for(const c in cellOf)if(cellOf[c]===i){cells[i]=c;break;}}
+    else cells[i]=pool[k++%pool.length];
+  }
+  const points=letters.map(ch=>{
+    const i=cellOf[ch],col=i%N,row=Math.floor(i/N);
+    return {x:col+0.5+(rng()-0.5)*0.34,y:row+0.5+(rng()-0.5)*0.34,
+            letter:ch,coord:String.fromCharCode(65+col)+(row+1)};
+  });
+  return {method:"grid",N:N,cells:cells,points:points,path:points.slice()};
+}
+
+/* ---------- Methode II: Kreisrose ---------- */
+function roseVariant(letters,seedStr){
+  const rng=rngFrom(letters.join("")+"#"+seedStr,"rose");
+  const n=letters.length;
+  const slots=shuffle(letters.map((_,i)=>i),rng);
+  const slotOf=new Array(n);
+  slots.forEach((orig,slot)=>{slotOf[orig]=slot;});
+  const nodes=[],ring=[];
+  letters.forEach((ch,i)=>{
+    const slot=slotOf[i];
+    const ang=(-90+slot*360/n+(rng()-0.5)*8)*Math.PI/180;
+    const pt={x:0.5+0.42*Math.cos(ang),y:0.5+0.42*Math.sin(ang),letter:ch,coord:"P"+(slot+1),ring:true};
+    nodes.push(pt);ring.push(pt);
+  });
+  const path=[];
+  for(let i=0;i<ring.length;i++){
+    path.push(ring[i]);
+    if(i<ring.length-1&&i%3===1){
+      const a=ring[i],b=ring[i+1];
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      const ma=Math.atan2(my-0.5,mx-0.5)+(rng()-0.5)*0.6;
+      path.push({x:0.5+0.13*Math.cos(ma),y:0.5+0.13*Math.sin(ma),inner:true});
+    }
+  }
+  return {method:"rose",points:nodes,path:path,circle:true};
+}
+
+/* ---------- SVG-Erzeugung ---------- */
+function themeColors(theme){
+  if(theme==="light")return {bg:"#fbf7ec",ink:"#241f33",line:"#241f33",grid:"rgba(36,31,51,.25)",
+    cell:"rgba(36,31,51,.34)",node:"#241f33",nodeText:"#fbf7ec",nodeRing:"rgba(36,31,51,.5)"};
+  return {bg:"#221d33",ink:"#e8dcc0",line:"#d9b46a",grid:"rgba(233,220,192,.16)",
+    cell:"rgba(233,220,192,.22)",node:"#e8dcc0",nodeText:"#221d33",nodeRing:"rgba(233,220,192,.45)"};
+}
+
+function makeSVG(v,o){
+  const S=520,M=46,C=S-2*M,t=themeColors(o.theme),big=!!o.big;
+  const sx=v.method==="grid"?C/v.N:C;
+  const px=x=>M+x*sx,py=y=>M+y*sx;
+  let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+S+' '+S+'" role="img">';
+  out+='<rect x="0" y="0" width="'+S+'" height="'+S+'" fill="'+t.bg+'"/>';
+
+  if(v.method==="grid"&&o.grid){
+    for(let i=0;i<=v.N;i++){
+      const p=M+i*(C/v.N);
+      out+='<line x1="'+p+'" y1="'+M+'" x2="'+p+'" y2="'+(S-M)+'" stroke="'+t.grid+'" stroke-width="1"/>';
+      out+='<line x1="'+M+'" y1="'+p+'" x2="'+(S-M)+'" y2="'+p+'" stroke="'+t.grid+'" stroke-width="1"/>';
+    }
+  }
+  if(v.method==="rose"&&o.grid){
+    out+='<circle cx="'+(M+C/2)+'" cy="'+(M+C/2)+'" r="'+(0.42*C)+'" fill="none" stroke="'+t.grid+'" stroke-width="1"/>';
+    out+='<circle cx="'+(M+C/2)+'" cy="'+(M+C/2)+'" r="'+(0.13*C)+'" fill="none" stroke="'+t.grid+'" stroke-width="1" stroke-dasharray="4 5"/>';
+  }
+
+  if(v.method==="grid"&&o.labels){
+    for(let c=0;c<v.N;c++)
+      out+='<text x="'+(M+(c+0.5)*(C/v.N))+'" y="'+(M-12)+'" fill="'+t.cell+'" font-size="15" text-anchor="middle" font-family="Georgia,serif">'+String.fromCharCode(65+c)+'</text>';
+    for(let r=0;r<v.N;r++)
+      out+='<text x="'+(M-14)+'" y="'+(M+(r+0.5)*(C/v.N)+5)+'" fill="'+t.cell+'" font-size="15" text-anchor="middle" font-family="Georgia,serif">'+(r+1)+'</text>';
+    for(let i=0;i<v.cells.length;i++){
+      const col=i%v.N,row=Math.floor(i/v.N);
+      out+='<text x="'+(M+(col+0.5)*(C/v.N))+'" y="'+(M+(row+0.9)*(C/v.N))+'" fill="'+t.cell+'" font-size="13" text-anchor="middle" font-family="Georgia,serif">'+v.cells[i]+'</text>';
+    }
+  }
+
+  const ptsStr=v.path.map(p=>px(p.x).toFixed(1)+","+py(p.y).toFixed(1)).join(" ");
+  out+='<polyline points="'+ptsStr+'" fill="none" stroke="'+t.line+'" stroke-width="'+(big?7:4)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+
+  v.points.forEach((pt,i)=>{
+    const x=px(pt.x),y=py(pt.y);
+    if(i===0){
+      out+='<circle cx="'+x+'" cy="'+y+'" r="'+(big?16:7)+'" fill="none" stroke="'+t.nodeRing+'" stroke-width="'+(big?3:2)+'"/>';
+      out+='<circle cx="'+x+'" cy="'+y+'" r="'+(big?9:4)+'" fill="'+t.node+'"/>';
+    }else{
+      out+='<circle cx="'+x+'" cy="'+y+'" r="'+(big?11:4.5)+'" fill="'+t.node+'"/>';
+    }
+    if(big&&pt.letter)
+      out+='<text x="'+x+'" y="'+(y+4.5)+'" fill="'+t.nodeText+'" font-size="12" text-anchor="middle" font-family="Georgia,serif">'+pt.letter+'</text>';
+    if(big&&pt.coord&&o.labels)
+      out+='<text x="'+x+'" y="'+(y-(v.method==="rose"?24:18))+'" fill="'+t.ink+'" font-size="13" text-anchor="middle" font-family="Georgia,serif">'+pt.coord+'</text>';
+  });
+
+  const n=v.path.length;
+  if(n>=2){
+    const a=v.path[n-2],b=v.path[n-1];
+    const ang=Math.atan2(py(b.y)-py(a.y),px(b.x)-px(a.x));
+    const hx=px(b.x),hy=py(b.y),L=big?15:9;
+    out+='<line x1="'+(hx+L*Math.cos(ang+Math.PI/2)).toFixed(1)+'" y1="'+(hy+L*Math.sin(ang+Math.PI/2)).toFixed(1)+
+         '" x2="'+(hx+L*Math.cos(ang-Math.PI/2)).toFixed(1)+'" y2="'+(hy+L*Math.sin(ang-Math.PI/2)).toFixed(1)+
+         '" stroke="'+t.line+'" stroke-width="'+(big?8:5)+'" stroke-linecap="round"/>';
+  }
+  out+='</svg>';
+  return out;
+}
+
+/* ---------- Zustand & UI ---------- */
+const state={intent:"",letters:[],removed:new Set(),grid:[],rose:[],selected:null,salt:0};
+const $=id=>document.getElementById(id);
+
+function activeLetters(){return state.letters.filter((_,i)=>!state.removed.has(i));}
+
+function renderChips(){
+  const row=$("letterRow");row.innerHTML="";
+  state.letters.forEach((ch,i)=>{
+    const el=document.createElement("span");
+    el.className="chip"+(state.removed.has(i)?" off":"");
+    el.innerHTML=ch+"<small>"+(i+1)+"</small>";
+    el.onclick=()=>{
+      if(state.removed.has(i))state.removed.delete(i);else state.removed.add(i);
+      renderChips();generate();
+    };
+    row.appendChild(el);
+  });
+  $("letterHint").style.display=state.letters.length?"block":"none";
+}
+
+function generate(){
+  const L=activeLetters();
+  if(L.length<2){$("msg").className="msg err";$("msg").textContent="Zu wenige Buchstaben übrig — mindestens zwei brauch ich.";return;}
+  const key=L.join("");
+  state.grid=[0,1,2].map(i=>gridVariant(key,state.salt+"g"+i));
+  state.rose=[0,1,2].map(i=>roseVariant(key,state.salt+"r"+i));
+  renderVariants();
+  $("results").style.display="block";
+  if(state.selected){
+    const all=state.grid.concat(state.rose);
+    const same=all.find(v=>v.method===state.selected.method&&v.seedName===state.selected.seedName);
+    select(same||state.grid[0],true);
+  }
+}
+
+function renderVariants(){
+  [["gridVariants",state.grid,"Raster"],["roseVariants",state.rose,"Kreisrose"]].forEach(function(entry){
+    const box=$(entry[0]);box.innerHTML="";
+    entry[1].forEach(function(v,i){
+      v.seedName=entry[2]+"-"+(i+1);
+      const card=document.createElement("div");card.className="card";
+      card.innerHTML='<h3>'+entry[2]+' · Variante '+(i+1)+'</h3>'+
+        makeSVG(v,{big:false,grid:true,labels:false,theme:"dark"})+
+        '<div class="row"><button data-pick="'+v.seedName+'">Auswählen</button></div>';
+      card.querySelector("[data-pick]").onclick=function(){select(v,false);};
+      box.appendChild(card);
+    });
+  });
+}
+
+function select(v,skipScroll){
+  state.selected=v;
+  $("sheetTitle").textContent=(v.method==="grid"?"Methode I — Raster":"Methode II — Kreisrose")+" · "+v.seedName;
+  $("sheetSeq").textContent=activeLetters().join(" · ");
+  renderSheet();
+  $("sheet").style.display="block";
+  if(!skipScroll)$("sheet").scrollIntoView({behavior:"smooth"});
+}
+
+function renderSheet(){
+  const v=state.selected;if(!v)return;
+  const o={big:true,theme:"light",grid:$("optGrid").checked,labels:$("optLabels").checked};
+  $("sheetSvg").innerHTML=makeSVG(v,o);
+  const box=$("waypoints");box.innerHTML="";
+  v.points.forEach(function(pt,i){
+    const el=document.createElement("span");el.className="wp";
+    el.innerHTML="<b>"+(i+1)+".</b>"+pt.letter+" · "+pt.coord;
+    box.appendChild(el);
+  });
+}
+
+/* ---------- Ereignisse ---------- */
+$("btnCreate").onclick=function(){
+  const raw=$("intent").value.trim();
+  if(!raw){$("msg").className="msg err";$("msg").textContent="Gib mir zuerst eine Absicht.";return;}
+  const opts={dedupe:$("optDedupe").checked,fold:$("optFold").checked,stopwords:$("optStopwords").checked};
+  const L=extractLetters(raw,opts);
+  if(L.length<2){$("msg").className="msg err";$("msg").textContent="Diese Absicht ergibt weniger als zwei Buchstaben — formulier sie etwas länger.";return;}
+  state.intent=raw;state.letters=L;state.removed=new Set();state.selected=null;state.salt=0;
+  $("msg").className="msg ok";
+  $("msg").textContent="Buchstabenfolge: "+L.join(" ")+"  ("+L.length+" Zeichen)";
+  renderChips();generate();
+  $("results").scrollIntoView({behavior:"smooth"});
+};
+
+$("btnReshuffle").onclick=function(){state.salt++;state.selected=null;generate();};
+$("optGrid").onchange=renderSheet;
+$("optLabels").onchange=renderSheet;
+
+$("btnPrint").onclick=function(){
+  const v=state.selected;if(!v)return;
+  $("printArea").innerHTML=
+    '<h1>Sigil — '+escapeHtml(v.seedName)+'</h1>'+
+    '<p class="sub">Absicht: „'+escapeHtml(state.intent)+'“ · Buchstaben: '+activeLetters().join(" ")+'</p>'+
+    makeSVG(v,{big:true,theme:"light",grid:$("optGrid").checked,labels:$("optLabels").checked})+
+    '<p class="wps">Wegpunkte: '+v.points.map(function(p,i){return (i+1)+". "+p.letter+" ("+p.coord+")";}).join(" &nbsp;→&nbsp; ")+'</p>';
+  window.print();
+};
+
+$("btnDownload").onclick=function(){
+  const v=state.selected;if(!v)return;
+  const svg=makeSVG(v,{big:true,theme:"light",grid:$("optGrid").checked,labels:$("optLabels").checked});
+  const blob=new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+svg],{type:"image/svg+xml"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="sigil-"+v.seedName.replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".svg";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+};
+
+document.querySelectorAll(".examples button").forEach(function(b){
+  b.onclick=function(){$("intent").value=b.getAttribute("data-ex");$("intent").focus();};
+});
+
+function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+</script>
+</body>
+</html>
