@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sigillen-Werkstatt</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,7 +135,18 @@ svg.mini .mk { stroke-width: 7; }
 .status { color: var(--muted); font-size: 0.85rem; }
 @media (prefers-reduced-motion: no-preference) { .btn, .variants button { transition: border-color .15s, background .15s; } }
 [hidden] { display: none !important; }
-.viewnav { max-width: 600px; grid-template-columns: repeat(4, 1fr); }
+.viewnav { max-width: 700px; grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 480px) { .viewnav button { font-size: 0.82rem; padding: 10px 2px; } }
+.gwrap { max-width: 700px; display: grid; gap: 16px; min-width: 0; }
+.zfig.bad { box-shadow: 0 0 0 2px #d6513f inset; }
+.zfig.good { box-shadow: 0 0 0 2px var(--accent) inset; }
+.zfig svg { touch-action: manipulation; }
+svg .pl { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+svg .pd { fill: var(--dot); }
+svg .pd.v { fill: var(--ink); }
+svg .pr { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+svg .pt { fill: var(--muted); font: 500 12px var(--font-mono); text-anchor: middle; }
+svg .hit { fill: transparent; cursor: pointer; }
 #m-print { display: none; }
 .mwrap { max-width: 700px; display: grid; gap: 16px; min-width: 0; }
 .mcanvas { background: var(--panel-2); border-radius: 8px; padding: 8px; display: grid; place-items: center; margin-top: 12px; }
@@ -197,9 +208,9 @@ svg .cur .zd { fill: var(--accent); }
   body.pm header, body.pm .viewnav, body.pm .mwrap { display: none !important; }
   body.pm #m-print { display: block; width: 100%; max-width: 17cm; margin: 0 auto; }
 }
-body { margin: 0; }
 </style>
 
+<style>body{margin:0}</style>
 </head>
 <body>
 <div class="wrap">
@@ -213,6 +224,7 @@ body { margin: 0; }
     <button type="button" id="v-ritual" aria-pressed="false">Ritual</button>
     <button type="button" id="v-zeichen" aria-pressed="false">Zeichen</button>
     <button type="button" id="v-malen" aria-pressed="false">Malen</button>
+    <button type="button" id="v-spiel" aria-pressed="false">Spiel</button>
   </nav>
 
   <div class="layout" id="view-werk">
@@ -344,6 +356,28 @@ body { margin: 0; }
       </div>
     </div>
     <img id="m-print" alt="Dein Bild zum Drucken">
+  </section>
+
+  <section id="view-spiel" hidden>
+    <div class="gwrap">
+      <div class="panel">
+        <h2>Malen nach Zahlen</h2>
+        <p class="ztext" style="margin-bottom:12px">Tippe die Punkte in der Reihenfolge der Zahlen an und zeichne so das Zeichen. Tippst du einen falschen Punkt an, ist die Aufgabe nicht geschafft.</p>
+        <div class="gn" id="g-levels" role="group" aria-label="Stufe wählen" style="margin:0"></div>
+        <div class="checks">
+          <label><input type="checkbox" id="g-lives"> Mit 3 Leben statt streng</label>
+          <label><input type="checkbox" id="g-hide"> Zahlen verstecken (schwer, mit Tipp-Knopf)</label>
+        </div>
+        <div class="zfig" id="g-board" style="margin-top:12px"></div>
+        <div class="zctl" style="margin-top:12px">
+          <button type="button" class="btn small" id="g-restart">Neustart</button>
+          <button type="button" class="btn small" id="g-hint">Tipp</button>
+          <button type="button" class="btn small" id="g-next" hidden>Nächste Stufe</button>
+          <span class="zcount" id="g-count"></span>
+        </div>
+        <p class="ztext" id="g-msg" style="margin-top:10px" aria-live="polite"></p>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -787,11 +821,133 @@ body { margin: 0; }
     $("m-status").textContent = "Wurde nichts gespeichert? Öffne die Seite in einem eigenen Browser-Tab oder mach einen Screenshot.";
   });
 
-  var VIEWS = ["werk", "ritual", "zeichen", "malen"];
-  var HASHES = { werk: "werkstatt", ritual: "ritual", zeichen: "zeichen", malen: "malen" };
+  function buildSigilLevel() {
+    var g = window.__geo;
+    if (!g || g.pts.length < 2) return null;
+    var xs = g.pts.map(function (p) { return p.x; }), ys = g.pts.map(function (p) { return p.y; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var sc = Math.min(210 / ((x1 - x0) || 1), 210 / ((y1 - y0) || 1)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    var nodes = [], steps = [], seen = {};
+    g.pts.forEach(function (p) {
+      var key = f(p.x) + "," + f(p.y);
+      if (seen[key] === undefined) { seen[key] = nodes.length; nodes.push([150 + (p.x - cx) * sc, 150 + (p.y - cy) * sc]); }
+      steps.push(seen[key]);
+    });
+    return { nodes: nodes, steps: steps, breaks: [] };
+  }
+  var GL = [
+    { id: "penta", name: "Pentagramm", build: function () {
+      var nodes = [];
+      for (var k = 0; k < 5; k++) nodes.push(zp(5, k));
+      return { nodes: nodes, steps: [0, 2, 4, 1, 3, 0], breaks: [] };
+    } },
+    { id: "penta2", name: "Pentagramm, Spitze unten", build: function () {
+      var nodes = [];
+      for (var k = 0; k < 5; k++) { var p = zp(5, k); nodes.push([p[0], 300 - p[1]]); }
+      return { nodes: nodes, steps: [0, 2, 4, 1, 3, 0], breaks: [] };
+    } },
+    { id: "hexa", name: "Hexagramm", build: function () {
+      var nodes = [];
+      for (var k = 0; k < 6; k++) nodes.push(zp(6, k));
+      return { nodes: nodes, steps: [0, 2, 4, 0, 1, 3, 5, 1], breaks: [4] };
+    } },
+    { id: "sigil", name: "Deine Sigille", build: buildSigilLevel }
+  ];
+  var gI = 0, gB = null, gStep = 0, gLives = 1, gBad = false, gWin = false, gT0 = 0, gTime = 0, gMis = 0, gHints = 0, gHint = false, gNote = "", gDone = {};
+  try { gDone = JSON.parse(localStorage.getItem("sigil-game") || "{}") || {}; } catch (e) { gDone = {}; }
+  function gSave() { try { localStorage.setItem("sigil-game", JSON.stringify(gDone)); } catch (e) {} }
+
+  function gStart(i) {
+    gI = i; gB = GL[i].build(); gStep = 0; gBad = false; gWin = false; gT0 = 0; gTime = 0; gMis = 0; gHints = 0; gHint = false; gNote = "";
+    gLives = $("g-lives").checked ? 3 : 1;
+    gRender();
+  }
+  function gRender() {
+    $("g-levels").innerHTML = GL.map(function (l, i) {
+      return '<button type="button" data-l="' + i + '" aria-pressed="' + (i === gI) + '">' + l.name + (gDone[l.id] ? " ✓" : "") + "</button>";
+    }).join("");
+    var board = $("g-board"), msg = $("g-msg");
+    board.className = "zfig" + (gBad ? " bad" : gWin ? " good" : "");
+    if (!gB) {
+      board.innerHTML = '<div class="msg">Baue zuerst in der Werkstatt eine Sigille mit mindestens zwei verschiedenen Buchstaben.</div>';
+      msg.textContent = ""; $("g-count").textContent = "";
+      $("g-hint").disabled = true; $("g-next").hidden = true;
+      return;
+    }
+    var hide = $("g-hide").checked, st = gB.steps, nodes = gB.nodes, s = "", i;
+    var reveal = !hide || gWin || gBad;
+    for (i = 1; i < gStep; i++) {
+      if (gB.breaks.indexOf(i) < 0) {
+        var a = nodes[st[i - 1]], b = nodes[st[i]];
+        s += '<line class="pl" x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '"/>';
+      }
+    }
+    var visited = {};
+    for (i = 0; i < gStep; i++) visited[st[i]] = true;
+    var nextNode = gStep < st.length ? st[gStep] : -1;
+    nodes.forEach(function (p, j) {
+      var nums = [];
+      st.forEach(function (n, k) { if (n === j && (reveal || k < gStep || (gHint && k === gStep))) nums.push(k + 1); });
+      var dx = p[0] - 150, dy = p[1] - 150, len = Math.sqrt(dx * dx + dy * dy);
+      var lx = len < 8 ? p[0] : p[0] + dx / len * 22, ly = len < 8 ? p[1] - 18 : p[1] + dy / len * 22 + 4;
+      if (j === nextNode && !gWin && !gBad && (!hide || gHint)) s += '<circle class="pr" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="14"/>';
+      s += '<circle class="pd' + (visited[j] ? " v" : "") + '" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="7"/>';
+      if (nums.length) s += '<text class="pt" x="' + f(lx) + '" y="' + f(ly) + '">' + nums.join(" · ") + "</text>";
+      s += '<circle class="hit" data-n="' + j + '" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="20"/>';
+    });
+    board.innerHTML = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Spielfeld">' + s + "</svg>";
+    $("g-count").textContent = "Schritt " + Math.min(gStep + 1, st.length) + " von " + st.length;
+    var m;
+    if (gWin) {
+      m = "Geschafft in " + gTime + " Sekunden, " + gMis + " Fehler" + (gHints ? ", " + gHints + " Tipp" + (gHints > 1 ? "s" : "") : "") + ".";
+    } else if (gBad) {
+      m = "Nicht geschafft. Du hast den falschen Punkt angetippt, dran gewesen wäre Punkt " + (gStep + 1) + ". Versuch es noch einmal.";
+    } else if (gNote) {
+      m = gNote;
+    } else if (gStep === 0) {
+      m = hide ? "Tippe den ersten Punkt an, um zu starten. Die Zahlen sind versteckt, nutze bei Bedarf den Tipp." : "Tippe Punkt 1 an, um zu starten.";
+    } else if (gB.breaks.indexOf(gStep) >= 0) {
+      m = "Stift absetzen: Der nächste Punkt kommt ohne Linie.";
+    } else {
+      m = hide ? "Weiter, die Zahlen sind versteckt." : "Weiter mit Punkt " + (gStep + 1) + ".";
+    }
+    if (!gWin && !gBad && $("g-lives").checked && !gNote) m += " Leben: " + gLives + ".";
+    msg.textContent = m;
+    $("g-hint").disabled = !hide || gWin || gBad;
+    $("g-next").hidden = !(gWin && gI < GL.length - 1);
+  }
+  $("g-board").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-n]");
+    if (!t || !gB || gBad || gWin) return;
+    var n = +t.getAttribute("data-n");
+    if (!gT0) gT0 = Date.now();
+    if (n === gB.steps[gStep]) {
+      gStep++; gHint = false; gNote = "";
+      if (gStep === gB.steps.length) {
+        gWin = true; gTime = Math.round((Date.now() - gT0) / 1000); gDone[GL[gI].id] = true; gSave();
+      }
+    } else {
+      gMis++; gLives--;
+      if (gLives <= 0) gBad = true;
+      else gNote = "Falscher Punkt. Noch " + gLives + (gLives === 1 ? " Leben" : " Leben") + ".";
+    }
+    gRender();
+  });
+  $("g-levels").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (b) gStart(+b.getAttribute("data-l"));
+  });
+  $("g-restart").addEventListener("click", function () { gStart(gI); });
+  $("g-hint").addEventListener("click", function () { if (gB && !gWin && !gBad) { gHint = true; gHints++; gRender(); } });
+  $("g-next").addEventListener("click", function () { gStart(gI + 1); });
+  $("g-lives").addEventListener("change", function () { gStart(gI); });
+  $("g-hide").addEventListener("change", function () { gStart(gI); });
+
+  var VIEWS = ["werk", "ritual", "zeichen", "malen", "spiel"];
+  var HASHES = { werk: "werkstatt", ritual: "ritual", zeichen: "zeichen", malen: "malen", spiel: "spiel" };
   function viewFromHash() {
     var h = (location.hash || "").replace("#", "");
-    return h === "ritual" || h === "zeichen" || h === "malen" ? h : "werk";
+    return h === "ritual" || h === "zeichen" || h === "malen" || h === "spiel" ? h : "werk";
   }
   function show(v) {
     VIEWS.forEach(function (n) {
@@ -801,6 +957,7 @@ body { margin: 0; }
     if (v === "ritual") renderRitual();
     if (v === "zeichen") renderZeichen();
     if (v === "malen") mLoadTemplate(mRedraw);
+    if (v === "spiel") gStart(gI);
   }
   function go(v) { show(v); try { location.hash = HASHES[v]; } catch (e) {} }
 
@@ -837,5 +994,6 @@ body { margin: 0; }
   update();
 })();
 </script>
+
 </body>
 </html>
