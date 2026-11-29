@@ -14,6 +14,8 @@ Eine kleine, eigenständige Web-App (eine einzige `index.html`) zum Erstellen vo
    - Raster: Spalten/Zeilen selbst zeichnen, Punkte nach Koordinaten `(Spalte|Zeile)` setzen, verbinden. Am ersten Punkt ein Kreis, am letzten ein Querstrich.
    - Kreis: Kreis zeichnen, in 26 gleiche Abschnitte teilen (je 13,8°), Punkte nach Nummer setzen, verbinden.
    - Die Wegpunktliste und das Alphabet-Layout lassen sich per Knopf **kopieren**.
+6. **Drucken** — der Knopf erzeugt eine einseitige Druckansicht (Zeichnung, Alphabet-Layout, Koordinatenliste). Das funktioniert nur in der eigenständigen Seite, nicht in eingebetteten Vorschauen.
+7. Oben wechselst du zwischen **Werkstatt** und **Ritual**. Der Ritual-Reiter führt in sieben abhakbaren Schritten durch das Verfahren (Absicht, Zeichnen, Vorbereiten, Gnosis, Abschuss, Loslassen, Handeln). Bei der Gnosis stehen vier Wege zur Wahl: Stille, Bewegung, Fixieren, Höhepunkt. Der Stand der Häkchen wird lokal im Browser gespeichert.
 
 Gleiche Absicht + gleiches Muster = gleiches Sigil — alles ist deterministisch, kein Zufall. Die Absicht wird lokal im Browser gespeichert.
 

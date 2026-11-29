@@ -134,6 +134,43 @@ svg.mini .mk { stroke-width: 7; }
 }
 .status { color: var(--muted); font-size: 0.85rem; }
 @media (prefers-reduced-motion: no-preference) { .btn, .variants button { transition: border-color .15s, background .15s; } }
+[hidden] { display: none !important; }
+.viewnav { max-width: 360px; }
+.btn.small { padding: 6px 12px; font-size: 0.85rem; }
+.ritual-wrap { max-width: 760px; display: grid; gap: 16px; min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
+.step {
+  counter-increment: s; position: relative; min-width: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 16px 64px;
+}
+.step::before {
+  content: counter(s); position: absolute; left: 16px; top: 14px; width: 32px; height: 32px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent); color: var(--accent-fg); font: 600 0.95rem var(--font-mono);
+}
+.step label { display: flex; gap: 10px; align-items: center; cursor: pointer; font: 600 1.05rem/1.3 var(--font-display); }
+.step p { margin: 6px 0 0; max-width: 66ch; }
+.step .btn { margin-top: 10px; }
+.gn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.gn button {
+  background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 12px; font: 500 0.88rem var(--font-body); cursor: pointer;
+}
+.gn button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.step .gn-text { background: var(--panel-2); border-radius: 8px; padding: 12px; }
+.safety p { margin: 0 0 8px; max-width: 66ch; }
+.safety p:last-child { margin: 0; }
+
+@media print {
+  :root { --bg: #fff; --panel: #fff; --panel-2: #fff; --line: #c9c9c9; --fg: #000; --muted: #444; --ink: #000; --dot: #8a8a8a; --accent: #7a3f12; }
+  body { padding: 0; font-size: 12pt; }
+  header p, .viewnav, .layout > .col:first-child, .stage .tools, .row-actions, .ritual-actions, .gn { display: none !important; }
+  .layout { display: block; }
+  .panel { border: 0; padding: 0; margin-bottom: 14px; }
+  .canvas { background: #fff; padding: 0; }
+  .canvas svg { max-height: 10.5cm; }
+  .how { break-inside: avoid; }
+}
 body { margin: 0; }
 </style>
 
@@ -145,7 +182,12 @@ body { margin: 0; }
     <p>Schreibe deine Absicht, wähle ein Muster und übertrage die Punkte mit Hilfe der Koordinaten auf Papier. Gezeichnet wird von Hand, so wie du es von deiner Gesundheits-Sigille kennst.</p>
   </header>
 
-  <div class="layout">
+  <nav class="seg viewnav" role="group" aria-label="Bereich wählen">
+    <button type="button" id="v-werk" aria-pressed="true">Werkstatt</button>
+    <button type="button" id="v-ritual" aria-pressed="false">Ritual</button>
+  </nav>
+
+  <div class="layout" id="view-werk">
     <div class="col">
       <section class="panel">
         <h2>1 · Absicht</h2>
@@ -184,12 +226,29 @@ body { margin: 0; }
         <pre class="gridtable" id="gridtable"></pre>
         <ul class="coords" id="coords"></ul>
         <div class="row-actions">
+          <button type="button" class="btn" id="print">Drucken</button>
           <button type="button" class="btn" id="copy">Koordinaten kopieren</button>
           <span class="status" id="status" role="status"></span>
         </div>
       </section>
     </div>
   </div>
+
+  <section id="view-ritual" hidden>
+    <div class="ritual-wrap">
+      <div class="panel">
+        <h2>Das Ritual in sieben Schritten</h2>
+        <p style="margin:0 0 12px;max-width:66ch">Hake die Schritte ab, während du sie machst. Dein Stand bleibt in diesem Browser gespeichert.</p>
+        <div class="ritual-actions"><button type="button" class="btn small" id="r-reset">Zurücksetzen</button></div>
+      </div>
+      <ol class="steps" id="steps"></ol>
+      <div class="panel safety">
+        <h2>Gut zu wissen</h2>
+        <p>Mach das ausgeschlafen und nüchtern, ohne Substanzen und ohne Schlafentzug als Abkürzung.</p>
+        <p>Bei Schwindel, Panik oder Herzrasen: normal weiteratmen und aufhören. Die Wirkung einer Sigille liegt in Fokus und Handeln. Bei Gesundheitsthemen ersetzt sie keine Behandlung.</p>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -363,6 +422,76 @@ body { margin: 0; }
     try {
       navigator.clipboard.writeText(t).then(function () { st.textContent = "Kopiert."; }, fail);
     } catch (e) { fail(); }
+  });
+
+  var GN = [
+    { t: "Stille", p: "Bequem sitzen, Augen halb geschlossen, den Atem von eins bis zehn zählen und wieder von vorn. Kommt ein Gedanke, geh ohne Ärger zurück zur Eins. Nach einigen Minuten wird der Kopf ruhiger." },
+    { t: "Bewegung", p: "Tanzen, trommeln oder schnell gehen zu einem gleichmäßigen Beat (Techno funktioniert dafür gut), bis der Kopf von allein leer wird. Achte auf dich und hör rechtzeitig auf." },
+    { t: "Fixieren", p: "Schau die Sigille an und wiederhole dabei langsam ein einzelnes Wort oder einen Laut, bis die Gedanken verschwimmen. Der Blick wird weich, das Bild kann flimmern." },
+    { t: "Höhepunkt", p: "Auch das gehört in die Tradition von Spare und Crowley: Der Orgasmus ist ein Moment, in dem der Kopf von selbst leer wird, und dient als Abschusspunkt. Die Sigille liegt dabei im Blickfeld. Es ist eine Methode von mehreren, keine Voraussetzung." }
+  ];
+  var RSTEPS = [
+    { t: "Absicht klären", p: "Ein kurzer Satz in der Gegenwart, positiv formuliert und nur über dich und dein Umfeld. „Ich bin gesund“ statt „Ich will nicht mehr krank sein“. Je klarer der Satz, desto klarer die Sigille." },
+    { t: "Sigille bauen und zeichnen", p: "Baue sie in der Werkstatt, wähle ein Muster und zeichne sie von Hand auf ein Blatt. Das Zeichnen gehört zum Ritual. Danach denkst du nicht mehr über die Buchstaben nach.", go: true },
+    { t: "Vorbereiten", p: "Ruhiger Raum, Handy lautlos, genug Zeit (zehn bis zwanzig Minuten). Lege die Sigille vor dich." },
+    { t: "Gnosis erreichen", p: "Ziel ist ein Zustand, in dem der Kopf nicht mehr kommentiert. Such dir einen Weg aus:", gn: true },
+    { t: "Abschuss", p: "Im Moment der größten Leere schaust du die Sigille an oder siehst sie vor dem inneren Auge, ein bis zwei Atemzüge lang, ohne Wunsch und ohne Gedanken. Springt der Kopf wieder an, ist der Moment vorbei." },
+    { t: "Loslassen", p: "Wende dich sofort etwas anderem zu: aufstehen, Wasser trinken, Musik an. Viele verbrennen oder verstecken die Sigille, das hilft beim Vergessen, ist aber keine Pflicht. Prüfe in den nächsten Tagen nicht ständig, ob es wirkt." },
+    { t: "Handeln", p: "Setze danach kleine, echte Schritte im Sinne deiner Absicht um. Im Lebensbaum ist das Malkuth, die Ebene der Tat. Geht es um Gesundheit, gehören Arztbesuche und Vorsorge dazu." }
+  ];
+  var gn = 0, done = {};
+  try { done = JSON.parse(localStorage.getItem("sigil-steps") || "{}") || {}; } catch (e) { done = {}; }
+  function saveSteps() { try { localStorage.setItem("sigil-steps", JSON.stringify(done)); } catch (e) {} }
+
+  function renderRitual() {
+    var h = "";
+    RSTEPS.forEach(function (s, i) {
+      h += '<li class="step"><label><input type="checkbox" data-i="' + i + '"' + (done[i] ? " checked" : "") + "> <span>" + s.t + "</span></label><p>" + s.p + "</p>";
+      if (s.go) h += '<button type="button" class="btn small" data-go="werk">Zur Werkstatt</button>';
+      if (s.gn) {
+        h += '<div class="gn" role="group" aria-label="Weg zur Gnosis">' + GN.map(function (g, j) {
+          return '<button type="button" data-g="' + j + '" aria-pressed="' + (j === gn) + '">' + g.t + "</button>";
+        }).join("") + '</div><p class="gn-text">' + GN[gn].p + "</p>";
+      }
+      h += "</li>";
+    });
+    $("steps").innerHTML = h;
+  }
+
+  function show(v) {
+    var r = v === "ritual";
+    $("view-werk").hidden = r;
+    $("view-ritual").hidden = !r;
+    $("v-werk").setAttribute("aria-pressed", String(!r));
+    $("v-ritual").setAttribute("aria-pressed", String(r));
+    if (r) renderRitual();
+  }
+  function go(v) { show(v); try { location.hash = v === "ritual" ? "ritual" : "werkstatt"; } catch (e) {} }
+
+  $("v-werk").addEventListener("click", function () { go("werk"); });
+  $("v-ritual").addEventListener("click", function () { go("ritual"); });
+  window.addEventListener("hashchange", function () { show(location.hash === "#ritual" ? "ritual" : "werk"); });
+  $("steps").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.getAttribute("data-g") !== null) {
+      gn = +b.getAttribute("data-g");
+      renderRitual();
+      var nb = $("steps").querySelector('button[data-g="' + gn + '"]');
+      if (nb) nb.focus();
+    } else if (b.getAttribute("data-go")) { go("werk"); window.scrollTo(0, 0); }
+  });
+  $("steps").addEventListener("change", function (e) {
+    var i = e.target.getAttribute("data-i");
+    if (i === null) return;
+    done[i] = e.target.checked; saveSteps();
+  });
+  $("r-reset").addEventListener("click", function () { done = {}; saveSteps(); renderRitual(); });
+  show(location.hash === "#ritual" ? "ritual" : "werk");
+
+  $("print").addEventListener("click", function () {
+    try { window.print(); } catch (e) {}
+    $("status").textContent = "Kein Druckfenster? Öffne die Seite in einem eigenen Browser-Tab.";
   });
 
   $("m-raster").addEventListener("click", function () { state.method = "raster"; state.variant = 0; update(); });
