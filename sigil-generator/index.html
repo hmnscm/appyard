@@ -151,6 +151,20 @@ svg .hit { fill: transparent; cursor: pointer; }
 .mwrap { max-width: 700px; display: grid; gap: 16px; min-width: 0; }
 .mcanvas { background: var(--panel-2); border-radius: 8px; padding: 8px; display: grid; place-items: center; margin-top: 12px; }
 #m-canvas { width: 100%; max-width: 640px; aspect-ratio: 1; background: #fff; border-radius: 4px; touch-action: none; cursor: crosshair; display: block; }
+.mbar { display: flex; justify-content: flex-end; margin-top: 12px; }
+#m-stage.full { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box; overflow: hidden; }
+#m-stage.full .mbar { margin: 0; }
+#m-stage.full .mcanvas { flex: 1 1 0; min-height: 0; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#m-stage.full .mside { overflow: auto; max-height: 45%; }
+#m-stage.full .mtools { margin-top: 0; }
+#m-stage.full .row-actions { margin-top: 8px; }
+body.mfs { overflow: hidden; }
+@media (orientation: landscape) and (max-height: 600px) {
+  #m-stage.full { display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "c b" "c s"; }
+  #m-stage.full .mcanvas { grid-area: c; }
+  #m-stage.full .mbar { grid-area: b; }
+  #m-stage.full .mside { grid-area: s; max-height: none; }
+}
 .mtools { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 12px; align-items: center; }
 .mtools .gn { margin: 0; }
 select#m-tpl { width: 100%; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 16px var(--font-body); }
@@ -167,6 +181,11 @@ svg .cur .zd { fill: var(--accent); }
 .zctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .zcount { font: 500 0.85rem var(--font-mono); color: var(--muted); }
 .ztext { margin: 0; max-width: 62ch; }
+.zhint { margin-top: 6px; color: var(--accent); font-weight: 600; }
+.zhint.bad { color: #d6513f; }
+svg .zq { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+svg .zr { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+svg .zn.zm { opacity: 0.6; }
 .zinfo p { margin: 0 0 8px; max-width: 66ch; }
 .zinfo p:last-child { margin: 0; }
 .zinfo a { color: var(--accent); }
@@ -294,6 +313,7 @@ svg .cur .zd { fill: var(--accent); }
     <div class="zwrap">
       <div class="panel">
         <h2>Zeichen zum Nachzeichnen</h2>
+        <p class="ztext" style="margin-bottom:12px">Tippe die Punkte direkt im Bild an und zeichne so Schritt für Schritt mit.</p>
         <div class="gn" id="z-pick" role="group" aria-label="Zeichen wählen" style="margin:0 0 12px"></div>
         <div class="zfig" id="z-fig"></div>
         <div class="zctl" style="margin-top:12px">
@@ -301,7 +321,8 @@ svg .cur .zd { fill: var(--accent); }
           <button type="button" class="btn small" id="z-next">Weiter</button>
           <span class="zcount" id="z-count"></span>
         </div>
-        <p class="ztext" id="z-text" style="margin-top:10px" aria-live="polite"></p>
+        <p class="ztext" id="z-text" style="margin-top:10px"></p>
+        <p class="ztext zhint" id="z-hint" aria-live="polite"></p>
       </div>
       <div class="panel zinfo" id="z-info"></div>
       <div class="panel zinfo">
@@ -332,7 +353,10 @@ svg .cur .zd { fill: var(--accent); }
           <label><input type="checkbox" id="m-show" checked> Vorlage anzeigen</label>
           <label><input type="checkbox" id="m-take"> Vorlage beim Drucken und Speichern mitnehmen</label>
         </div>
-        <div class="mcanvas"><canvas id="m-canvas" width="1200" height="1200" aria-label="Zeichenfläche"></canvas></div>
+        <div id="m-stage">
+        <div class="mbar"><button type="button" class="btn small" id="m-full">Vollbild</button></div>
+        <div class="mcanvas" id="m-cwrap"><canvas id="m-canvas" width="1200" height="1200" aria-label="Zeichenfläche"></canvas></div>
+        <div class="mside">
         <div class="mtools" id="m-tools">
           <div class="gn" role="group" aria-label="Stiftstärke">
             <button type="button" data-w="0.006" aria-pressed="false">Dünn</button>
@@ -352,6 +376,8 @@ svg .cur .zd { fill: var(--accent); }
           <button type="button" class="btn" id="m-print-btn">Drucken</button>
           <button type="button" class="btn" id="m-save">Als Bild speichern</button>
           <span class="status" id="m-status" role="status"></span>
+        </div>
+        </div>
         </div>
       </div>
     </div>
@@ -612,12 +638,12 @@ svg .cur .zd { fill: var(--accent); }
       name: "Pentagramm",
       steps: [
         { t: "Zeichne einen Hilfskreis. Er hält alle Spitzen gleich weit vom Mittelpunkt.", d: zcirc(ZR, "zg") },
-        { t: "Setze fünf Punkte auf den Kreis: den ersten oben, die anderen im Abstand von 72 Grad (Geodreieck vom Mittelpunkt aus). Nummeriere sie im Uhrzeigersinn.", d: zdots(5) },
-        { t: "Verbinde Punkt 1 mit Punkt 3. Du springst immer einen Punkt über.", d: zl5(0) },
-        { t: "Weiter von 3 nach 5.", d: zl5(1) },
-        { t: "Von 5 nach 2.", d: zl5(2) },
-        { t: "Von 2 nach 4.", d: zl5(3) },
-        { t: "Von 4 zurück nach 1. Der Stern ist geschlossen und in einem Zug gezeichnet. Den Hilfskreis kannst du wegradieren.", d: zl5(4) }
+        { t: "Setze fünf Punkte auf den Kreis: den ersten oben, die anderen im Abstand von 72 Grad (Geodreieck vom Mittelpunkt aus). Nummeriere sie im Uhrzeigersinn.", d: zdots(5), i: { m: "dots", n: 5 } },
+        { t: "Verbinde Punkt 1 mit Punkt 3. Du springst immer einen Punkt über.", d: zl5(0), i: { m: "poly", n: 5, seq: [0, 2] } },
+        { t: "Weiter von 3 nach 5.", d: zl5(1), i: { m: "poly", n: 5, seq: [2, 4] } },
+        { t: "Von 5 nach 2.", d: zl5(2), i: { m: "poly", n: 5, seq: [4, 1] } },
+        { t: "Von 2 nach 4.", d: zl5(3), i: { m: "poly", n: 5, seq: [1, 3] } },
+        { t: "Von 4 zurück nach 1. Der Stern ist geschlossen und in einem Zug gezeichnet. Den Hilfskreis kannst du wegradieren.", d: zl5(4), i: { m: "poly", n: 5, seq: [3, 0] } }
       ],
       info: [
         "Der fünfzackige Stern wird in einem Zug gezeichnet. Den Pythagoreern wird er als Zeichen der Gesundheit zugeschrieben, und in seinen Proportionen steckt der Goldene Schnitt.",
@@ -629,8 +655,8 @@ svg .cur .zd { fill: var(--accent); }
       name: "Pentakel",
       steps: [
         { t: "Zeichne einen Kreis. Er gehört hier zum Zeichen und bleibt stehen.", d: zcirc(ZR, "zl") },
-        { t: "Setze fünf Punkte auf den Kreis: den ersten oben, die anderen im Abstand von 72 Grad. Nummeriere sie im Uhrzeigersinn.", d: zdots(5) },
-        { t: "Zeichne den Stern in einem Zug: 1 nach 3, 3 nach 5, 5 nach 2, 2 nach 4, 4 nach 1.", d: zl5(0) + zl5(1) + zl5(2) + zl5(3) + zl5(4) },
+        { t: "Setze fünf Punkte auf den Kreis: den ersten oben, die anderen im Abstand von 72 Grad. Nummeriere sie im Uhrzeigersinn.", d: zdots(5), i: { m: "dots", n: 5 } },
+        { t: "Zeichne den Stern in einem Zug: 1 nach 3, 3 nach 5, 5 nach 2, 2 nach 4, 4 nach 1.", d: zl5(0) + zl5(1) + zl5(2) + zl5(3) + zl5(4), i: { m: "poly", n: 5, seq: [0, 2, 4, 1, 3, 0] } },
         { t: "Ziehe einen zweiten Kreis außen herum. In den Ring dazwischen kommen traditionell Namen oder Zeichen.", d: zcirc(ZR + 16, "zl") }
       ],
       info: [
@@ -643,9 +669,9 @@ svg .cur .zd { fill: var(--accent); }
       name: "Hexagramm",
       steps: [
         { t: "Zeichne einen Hilfskreis.", d: zcirc(ZR, "zg") },
-        { t: "Stelle den Zirkel auf den Radius des Kreises. Setze die Spitze oben auf den Kreis und markiere von dort nacheinander Bögen. Es ergeben sich genau sechs Punkte, nummeriere sie im Uhrzeigersinn.", d: zdots(6) },
-        { t: "Verbinde die Punkte 1, 3 und 5 zu einem Dreieck mit der Spitze nach oben.", d: zline(zp(6, 0), zp(6, 2)) + zline(zp(6, 2), zp(6, 4)) + zline(zp(6, 4), zp(6, 0)) },
-        { t: "Verbinde die Punkte 2, 4 und 6 zu einem zweiten Dreieck mit der Spitze nach unten. Fertig.", d: zline(zp(6, 1), zp(6, 3)) + zline(zp(6, 3), zp(6, 5)) + zline(zp(6, 5), zp(6, 1)) }
+        { t: "Stelle den Zirkel auf den Radius des Kreises. Setze die Spitze oben auf den Kreis und markiere von dort nacheinander Bögen. Es ergeben sich genau sechs Punkte, nummeriere sie im Uhrzeigersinn.", d: zdots(6), i: { m: "dots", n: 6 } },
+        { t: "Verbinde die Punkte 1, 3 und 5 zu einem Dreieck mit der Spitze nach oben.", d: zline(zp(6, 0), zp(6, 2)) + zline(zp(6, 2), zp(6, 4)) + zline(zp(6, 4), zp(6, 0)), i: { m: "poly", n: 6, seq: [0, 2, 4, 0] } },
+        { t: "Verbinde die Punkte 2, 4 und 6 zu einem zweiten Dreieck mit der Spitze nach unten. Fertig.", d: zline(zp(6, 1), zp(6, 3)) + zline(zp(6, 3), zp(6, 5)) + zline(zp(6, 5), zp(6, 1)), i: { m: "poly", n: 6, seq: [1, 3, 5, 1] } }
       ],
       info: [
         "Zwei ineinander gelegte Dreiecke. Das Dreieck mit der Spitze nach oben steht für Feuer, das mit der Spitze nach unten für Wasser. Zusammen drücken sie „wie oben, so unten“ aus.",
@@ -657,8 +683,8 @@ svg .cur .zd { fill: var(--accent); }
       name: "Chaosstern",
       steps: [
         { t: "Markiere den Mittelpunkt und ziehe einen Hilfskreis.", d: zcirc(ZR, "zg") + '<circle class="zd" cx="150" cy="150" r="4"/>' },
-        { t: "Zeichne vier Pfeile nach oben, rechts, unten und links. Jeder Pfeil ist eine Linie mit einer Spitze aus zwei kurzen Strichen.", d: zarrow(-90) + zarrow(0) + zarrow(90) + zarrow(180) },
-        { t: "Dazwischen kommen vier Pfeile in den Diagonalen, jeweils 45 Grad versetzt. Fertig, es sind acht Pfeile.", d: zarrow(-45) + zarrow(45) + zarrow(135) + zarrow(-135) }
+        { t: "Zeichne vier Pfeile nach oben, rechts, unten und links. Jeder Pfeil ist eine Linie mit einer Spitze aus zwei kurzen Strichen.", d: zarrow(-90) + zarrow(0) + zarrow(90) + zarrow(180), i: { m: "arrows", ang: [-90, 0, 90, 180] } },
+        { t: "Dazwischen kommen vier Pfeile in den Diagonalen, jeweils 45 Grad versetzt. Fertig, es sind acht Pfeile.", d: zarrow(-45) + zarrow(45) + zarrow(135) + zarrow(-135), i: { m: "arrows", ang: [-45, 45, 135, -135] } }
       ],
       info: [
         "Acht Pfeile, die von der Mitte in alle Richtungen zeigen. Das Zeichen stammt aus den Fantasy-Romanen von Michael Moorcock, wurde später von Chaosmagiern aufgegriffen und gilt als ihr Symbol.",
@@ -666,30 +692,94 @@ svg .cur .zd { fill: var(--accent); }
       ]
     }
   };
-  var zSym = "pentagramm", zStep = 1;
+  var zSym = "pentagramm", zStep = 1, zProg = 0, zMsg = "";
+  function zNodes(i) {
+    var r = [], k;
+    if (i.m === "arrows") {
+      i.ang.forEach(function (d) { var a = d * Math.PI / 180; r.push([ZC + ZR * Math.cos(a), ZC + ZR * Math.sin(a)]); });
+    } else {
+      for (k = 0; k < i.n; k++) r.push(zp(i.n, k));
+    }
+    return r;
+  }
+  function zSeq(i) {
+    if (i.m === "poly") return i.seq;
+    var r = [], k, n = i.m === "arrows" ? i.ang.length : i.n;
+    for (k = 0; k < n; k++) r.push(k);
+    return r;
+  }
+  function zLabel(n, k, cls) {
+    var a = -Math.PI / 2 + k * 2 * Math.PI / n;
+    return '<text class="' + cls + '" x="' + f(ZC + (ZR + 30) * Math.cos(a)) + '" y="' + f(ZC + (ZR + 30) * Math.sin(a) + 4) + '">' + (k + 1) + "</text>";
+  }
+  function zRing(p) { return '<circle class="zr" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="13"/>'; }
+  function zPartial(i) {
+    var nd = zNodes(i), sq = zSeq(i), s = "", j, p;
+    if (i.m === "dots") {
+      for (j = 0; j < sq.length; j++) {
+        p = nd[sq[j]];
+        if (j < zProg) s += '<circle class="zd" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="4"/>' + zLabel(i.n, sq[j], "zn");
+        else s += '<circle class="zq" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="6"/>' + zLabel(i.n, sq[j], "zn zm");
+      }
+    } else if (i.m === "poly") {
+      for (j = 1; j < zProg; j++) s += zline(nd[sq[j - 1]], nd[sq[j]]);
+    } else {
+      for (j = 0; j < zProg; j++) s += zarrow(i.ang[sq[j]]);
+    }
+    if (zProg < sq.length) s += zRing(nd[sq[zProg]]);
+    return s;
+  }
+  function zHits(i) {
+    return zNodes(i).map(function (p, j) {
+      return '<circle class="hit" data-zn="' + j + '" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="20"/>';
+    }).join("");
+  }
   function renderZeichen() {
     var s = SY[zSym], n = s.steps.length;
     if (zStep > n) zStep = n;
     if (zStep < 1) zStep = 1;
     $("z-pick").innerHTML = Object.keys(SY).map(function (k) {
-      return '<button type="button" data-z="' + k + '" aria-pressed="' + (k === zSym) + '">' + SY[k].name + "</button>";
+      return '<button type="button" data-z="' + k + '" aria-pressed="' + (k === zSym) + '">' + s2name(k) + "</button>";
     }).join("");
-    var g = "";
-    for (var i = 0; i < zStep; i++) g += (i === zStep - 1 ? '<g class="cur">' : "<g>") + s.steps[i].d + "</g>";
-    $("z-fig").innerHTML = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + s.name + ", Schritt " + zStep + '">' + g + "</svg>";
+    var st = s.steps[zStep - 1], it = st.i, g = "", i, sq = it ? zSeq(it) : [], open = !!it && zProg < sq.length;
+    for (i = 0; i < zStep - 1; i++) g += "<g>" + s.steps[i].d + "</g>";
+    g += '<g class="cur">' + (open ? zPartial(it) : st.d) + "</g>";
+    if (open) g += zHits(it);
+    $("z-fig").innerHTML = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="' + s.name + ", Schritt " + zStep + '">' + g + "</svg>";
     $("z-count").textContent = "Schritt " + zStep + " von " + n;
-    $("z-text").textContent = s.steps[zStep - 1].t;
+    $("z-text").textContent = st.t;
+    var h;
+    if (zMsg) h = zMsg;
+    else if (!it) h = "Dieser Schritt ist im Bild gezeigt. Weiter geht es mit dem Knopf „Weiter“.";
+    else if (!open) h = zStep >= n ? "Geschafft, das Zeichen steht." : "Geschafft. Weiter mit „Weiter“.";
+    else if (it.m === "dots") h = "Tippe die Markierungen der Reihe nach an, als Nächstes Punkt " + (sq[zProg] + 1) + ".";
+    else if (it.m === "poly") h = zProg === 0 ? "Tippe zuerst Punkt " + (sq[0] + 1) + " an (Start)." : "Tippe jetzt Punkt " + (sq[zProg] + 1) + " an, dann wird die Linie gezogen.";
+    else h = "Tippe die Pfeilspitze mit dem Ring an, dann wird der Pfeil gezeichnet.";
+    $("z-hint").textContent = h;
+    $("z-hint").className = "ztext zhint" + (zMsg ? " bad" : "");
     $("z-prev").disabled = zStep <= 1;
     $("z-next").disabled = zStep >= n;
     $("z-info").innerHTML = "<h3>" + s.name + "</h3>" + s.info.map(function (p) { return "<p>" + p + "</p>"; }).join("");
   }
+  function s2name(k) { return SY[k].name; }
   $("z-pick").addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b) return;
-    zSym = b.getAttribute("data-z"); zStep = 1; renderZeichen();
+    zSym = b.getAttribute("data-z"); zStep = 1; zProg = 0; zMsg = ""; renderZeichen();
   });
-  $("z-prev").addEventListener("click", function () { zStep--; renderZeichen(); });
-  $("z-next").addEventListener("click", function () { zStep++; renderZeichen(); });
+  $("z-fig").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-zn]");
+    if (!t) return;
+    var it = SY[zSym].steps[zStep - 1].i;
+    if (!it) return;
+    var sq = zSeq(it);
+    if (zProg >= sq.length) return;
+    if (+t.getAttribute("data-zn") === sq[zProg]) { zProg++; zMsg = ""; }
+    else zMsg = "Das ist nicht der markierte Punkt. Tippe den Punkt mit dem Ring an.";
+    renderZeichen();
+  });
+  $("z-prev").addEventListener("click", function () { zStep--; zProg = 0; zMsg = ""; renderZeichen(); });
+  $("z-next").addEventListener("click", function () { zStep++; zProg = 0; zMsg = ""; renderZeichen(); });
 
   var mStrokes = [], mColor = "#111111", mWidth = 0.011, mDrawing = null, mImg = null, mArm = null;
   var TSTYLE = ".path{fill:none;stroke:#b9b9b9;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.mk{fill:none;stroke:#c9ab8e;stroke-width:3;stroke-linecap:round}.grid{stroke:#e2e2e2;stroke-width:1}.ring{fill:none;stroke:#cfcfcf;stroke-width:1.2}.dot{fill:#c9c9c9}.lbl{fill:#a8a8a8;font:500 11px monospace}.lbl.num{font-size:9px}.ax{fill:#c9ab8e;font:500 12px monospace}.zl{fill:none;stroke:#b9b9b9;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.zg{fill:none;stroke:#dcdcdc;stroke-width:1.4;stroke-dasharray:4 4}.zd{fill:#c9c9c9}.zn{fill:#a8a8a8;font:500 12px monospace;text-anchor:middle}";
@@ -800,7 +890,26 @@ svg .cur .zd { fill: var(--accent); }
   });
   $("m-tpl").addEventListener("change", function () { mLoadTemplate(mRedraw); });
   $("m-show").addEventListener("change", mRedraw);
+  function mFit() {
+    var c = $("m-canvas");
+    if (!$("m-stage").classList.contains("full")) { c.style.width = c.style.height = c.style.maxWidth = ""; return; }
+    c.style.width = c.style.height = "0px";
+    var r = $("m-cwrap").getBoundingClientRect();
+    var sz = Math.max(100, Math.floor(Math.min(r.width, r.height) - 16));
+    c.style.maxWidth = "none"; c.style.width = c.style.height = sz + "px";
+  }
+  function mSetFull(on) {
+    $("m-stage").classList.toggle("full", on);
+    document.body.classList.toggle("mfs", on);
+    $("m-full").textContent = on ? "Schließen" : "Vollbild";
+    mFit();
+  }
+  $("m-full").addEventListener("click", function () { mSetFull(!$("m-stage").classList.contains("full")); });
+  window.addEventListener("resize", function () { setTimeout(mFit, 60); });
+  window.addEventListener("orientationchange", function () { setTimeout(mFit, 300); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("m-stage").classList.contains("full")) mSetFull(false); });
   $("m-print-btn").addEventListener("click", function () {
+    mSetFull(false);
     var img = $("m-print");
     img.onload = function () {
       document.body.classList.add("pm");
@@ -954,8 +1063,9 @@ svg .cur .zd { fill: var(--accent); }
       $("view-" + n).hidden = n !== v;
       $("v-" + n).setAttribute("aria-pressed", String(n === v));
     });
+    if (v !== "malen") mSetFull(false);
     if (v === "ritual") renderRitual();
-    if (v === "zeichen") renderZeichen();
+    if (v === "zeichen") { zProg = 0; zMsg = ""; renderZeichen(); }
     if (v === "malen") mLoadTemplate(mRedraw);
     if (v === "spiel") gStart(gI);
   }
