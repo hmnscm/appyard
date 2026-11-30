@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut! – Prototyp</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a0f1f;--panel:#2b1a33;--ink:#f4e9d8;--acc:#ff4f8b;--gold:#ffd24a;--ok:#5be37d;--bad:#ff6b6b;--mute:#9b86a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Press Start 2P',monospace;font-size:10px;line-height:1.7;image-rendering:pixelated}
+#app{max-width:560px;margin:0 auto;padding:12px}
+h1{font-size:18px;color:var(--acc);text-shadow:3px 3px 0 #000;margin:8px 0}
+h2{font-size:12px;color:var(--gold);margin:14px 0 6px}
+.panel{background:var(--panel);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:10px;margin:10px 0}
+.bar{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#000;padding:8px;border:2px solid var(--acc)}
+.bar b{color:var(--gold)}
+button{font-family:inherit;font-size:10px;line-height:1.6;color:var(--ink);background:#4a2a5c;border:3px solid #000;box-shadow:3px 3px 0 #000;padding:9px 10px;margin:4px 0;cursor:pointer;display:block;width:100%;text-align:left}
+button:hover{background:#6a3a82}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button.pri{background:var(--acc);color:#000}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:transparent}
+.stage{position:relative;height:190px;background:linear-gradient(#5a0f2a,#2a0714);border:3px solid #000;overflow:hidden;margin:8px 0}
+.stage:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 14px,transparent 14px 28px)}
+.stage canvas{position:absolute;bottom:0}
+.censor{position:absolute;left:14%;right:14%;top:44%;height:30px;background:#000;color:var(--gold);text-align:center;line-height:30px;font-size:9px;letter-spacing:1px;border:2px dashed var(--gold);z-index:3;backdrop-filter:blur(6px)}
+.quip{color:var(--acc)}
+.mute{color:var(--mute)}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.stat{display:inline-block;margin-right:8px}
+.thumb{font-size:42px;text-align:center;margin:6px 0}
+small{font-size:8px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ---------- Daten ---------- */
+const MAXDAY = 7, RENT = 60;
+const STARS = [
+  {id:'lilith', name:'Lilith Lack', dom:9, charme:6, skin:'#f2c9a5', hair:'#c0143c', outfit:'#111', desc:'Rote Haare, schwarzes Leder, null Humor beim Thema Zeitplan.',
+   quips:['Lilith: "Dein Skript ist jetzt meins. Setz dich, Kevin."','Lilith nimmt dir das Klemmbrett ab und wirft es in den Müll.','Lilith: "Regie führe ich. Du bringst Kaffee."']},
+  {id:'mona', name:'Mona Matt', dom:6, charme:8, skin:'#e8b88f', hair:'#3b2314', outfit:'#2a7a8c', desc:'Der Profi. Immer pünktlich, immer freundlich, immer im Recht.',
+   quips:['Mona lächelt nett und erklärt dir, warum du falsch liegst. Du glaubst ihr.','Mona: "Ich hab deinen Vertrag überarbeitet. Gern geschehen."','Mona verhandelt dein Honorar. Mit dir. Gegen dich.']},
+  {id:'graefin', name:'Gräfin Gnadenlos', dom:10, charme:5, skin:'#f5d7c0', hair:'#e8e8f0', outfit:'#5a1a7a', desc:'Silberne Mähne. Niemand weiß, wer sie ist. Alle haben Angst.',
+   quips:['Die Gräfin hebt eine Augenbraue. Das Set schweigt.','Gräfin: "Ich habe bereits entschieden. Du darfst applaudieren."','Die Gräfin übernimmt. Die Crew steht stramm.']}
+];
+const EVENTS = [
+ {t:'Die Kaffeemaschine ist kaputt. Die Crew droht mit Streik.', c:[
+   {l:'Neue kaufen (-50 €)', m:-50, f:1, d:0, r:'Die Crew jubelt. Der Kaffee ist besser als der Film.'},
+   {l:'Kalten Kaffee von gestern', m:0, f:-1, d:0, r:'Mürrische Stimmung. Einer kündigt innerlich.'},
+   {l:'Selbst Kaffee kochen', m:0, f:0, d:1, r:'Du kochst. Alle sind gerührt. Du bist nicht mehr der Boss.'}]},
+ {t:'Praktikant Kevin hat die Kamera verkehrt herum aufgestellt.', c:[
+   {l:'Kevin anschreien', m:0, f:-1, d:-1, r:'Kevin weint im Flur. Die Stimmung kippt.'},
+   {l:'Als Kunst verkaufen', m:0, f:2, d:0, r:'"Avantgarde!" ruft ein Kritiker. Kevin wird befördert.'},
+   {l:'Ruhig neu einrichten', m:-20, f:1, d:1, r:'Alles läuft. Kevin schuldet dir was.'}]},
+ {t:'Dein Zahlungsdienstleister droht mit Kündigung wegen "Reputationsrisiko".', c:[
+   {l:'Anwalt anrufen (-80 €)', m:-80, f:1, d:1, r:'Der Anwalt klingt teuer, aber die Mail kommt zurück: Entwarnung.'},
+   {l:'Anbieter wechseln', m:-30, f:0, d:0, r:'Neuer Anbieter, mehr Gebühren. So ist das System.'},
+   {l:'Einfach ignorieren', m:0, f:-2, d:0, r:'Nächste Woche ist das dein Problem. Nächste Woche bist du auch schlauer.'}]},
+ {t:'Ein Deepfake-Bot hat deine Hauptdarstellerin geklont und verkauft die Fälschung.', c:[
+   {l:'Abmahnung schicken (-40 €)', m:-40, f:1, d:2, r:'Fälschung offline. Echte Darstellerin gerührt: "Du hast mich geschützt."'},
+   {l:'Selbst KI-Klone bauen', m:100, f:2, d:-3, r:'Kurzfristig Kasse. Die echte Darstellerin schaut dich an. Lange.'},
+   {l:'Shrug. Ist halt Internet.', m:0, f:-1, d:-1, r:'Der Klon hat mehr Follower als du.'}]},
+ {t:'Die Darstellerin will das Skript umschreiben. Komplett.', c:[
+   {l:'Lass sie machen', m:0, f:2, d:1, r:'Ihr Skript ist besser. Du hasst es.'},
+   {l:'Mit ihr verhandeln', m:-20, f:1, d:1, r:'Ihr einigt euch. Du hast sie 20 € gekostet.'},
+   {l:'Nein. Mein Skript!', m:0, f:-2, d:0, r:'Sie schaut dich an. Du sagst "Okay."'}]},
+ {t:'Herr Moralin, selbsternannter Sittenwächter, steht mit Handykamera vor dem Studio.', c:[
+   {l:'Tür zuschließen', m:0, f:0, d:0, r:'Er filmt deine Türklinke. 40.000 Views.'},
+   {l:'Zum Kaffee einladen', m:-10, f:2, d:1, r:'Er bleibt drei Stunden. Er kommt wieder. Als Komparse.'},
+   {l:'Streit auf Video', m:0, f:3, d:-1, r:'Viral! Aber du siehst scheiße aus.'}]},
+ {t:'Das Licht fällt aus. Mitten in der Szene.', c:[
+   {l:'Handylampen aller Leute', m:0, f:1, d:0, r:'Wirkt wie ein Arthouse-Film. Respekt.'},
+   {l:'Elektriker rufen (-60 €)', m:-60, f:0, d:0, r:'Er kommt in drei Stunden. Er schreibt eine Rechnung über vier.'},
+   {l:'Weiterdrehen im Dunkeln', m:0, f:-2, d:0, r:'Das Publikum sieht: schwarzen Bildschirm. Ein Kritiker sagt "mutig".'}]},
+ {t:'Die "Agentur Gierig & Söhne" bietet dir 250 € extra – wenn du die Darstellerin zu mehr überredest, als im Vertrag steht.', c:[
+   {l:'Annehmen', m:250, f:1, d:-4, r:'Geld da. Dein Gewissen auch, nur leiser. Die Darstellerin vergisst das nicht.'},
+   {l:'Ablehnen', m:0, f:1, d:2, r:'Du wirfst sie raus. Die Crew applaudiert heimlich.'},
+   {l:'Das Angebot der Darstellerin zeigen', m:-30, f:2, d:3, r:'Sie lacht, ruft ihre Anwältin an und die Agentur ist Geschichte.'}]},
+ {t:'Dein Sponsor will, dass du das Wort "Zustimmung" aus dem Drehbuch streichst. Zu "kompliziert".', c:[
+   {l:'Streichen (+120 €)', m:120, f:0, d:-3, r:'Das Geld ist da. Das Schweigen am Set auch.'},
+   {l:'Dick unterstreichen', m:0, f:1, d:2, r:'Sponsor weg. Dafür bringt Mona Kuchen mit.'},
+   {l:'Ironisch nutzen', m:0, f:2, d:1, r:'Das Publikum liebt es. Der Sponsor merkt es nicht.'}]},
+ {t:'Die Technik streikt: Der Ton rauscht wie ein Wasserfall.', c:[
+   {l:'Nachvertonen (-40 €)', m:-40, f:1, d:0, r:'Klingt jetzt wie ein Hörspiel. Es hat Stil.'},
+   {l:'Rauschen als Stilmittel', m:0, f:1, d:0, r:'"Lo-Fi!" schreiben Blogs.'},
+   {l:'Praktikant Kevin singt drüber', m:0, f:2, d:0, r:'Kevin hat Talent. Das ist neu. Und beunruhigend.'}]}
+];
+const PUB = [
+ {t:'Barkeeper Uwe im Shit Scat Club schiebt dir ein Bier hin und flüstert einen Tipp über eine Förderung.', c:[
+   {l:'Tipp nehmen (+60 €)', m:60, d:0, r:'Gute Info. Das Bier war warm.'},
+   {l:'Höflich ablehnen', m:0, d:1, r:'Uwe nickt anerkennend. Du gehst nüchtern heim.'}]},
+ {t:'Im Shit Scat Club sitzt Herr Gierig im Anzug. Er bietet 300 €: "Du musst nur keine Fragen stellen."', c:[
+   {l:'Annehmen', m:300, d:-3, r:'Der Umschlag ist dick. Dein Schlaf wird dünn.'},
+   {l:'Ablehnen', m:0, d:2, r:'Er zuckt mit den Schultern und bestellt einen Cocktail.'}]},
+ {t:'Du verschüttest Bier auf den Laptop im Shit Scat Club. Der Türsteher schaut.', c:[
+   {l:'Entschuldigen und bezahlen (-20 €)', m:-20, d:1, r:'Der Türsteher nickt. Du darfst wiederkommen.'},
+   {l:'Schnell abhauen', m:0, d:-1, r:'Du wirst nie wieder reingelassen. Aber die Story ist gut.'}]}
+];
+const SHOP = {cam:{n:'Bessere Kamera', p:120}, light:{n:'Bessere Beleuchtung', p:100}, kaffee:{n:'Kaffeemaschine', p:80}};
+
+/* ---------- Zustand ---------- */
+let S, sh, screen = 'title', msg = '';
+function reset(){ S = {day:1, money:400, fame:0, dig:5, cast:[STARS[0],STARS[1]], gear:{cam:0,light:0,kaffee:0}, last:null}; msg=''; }
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+
+/* ---------- Sprites ---------- */
+function drawSprite(cv, o, sc){
+  const px = sc||5, c = cv.getContext('2d'); cv.width = 16*px; cv.height = 24*px;
+  const r = (x,y,w,h,col)=>{ c.fillStyle=col; c.fillRect(x*px,y*px,w*px,h*px); };
+  if(o.bald){ r(5,2,6,2,o.skin); } else { r(4,1,8,4,o.hair); r(3,3,1,9,o.hair); r(12,3,1,9,o.hair); }
+  r(5,4,6,5,o.skin); r(6,6,1,1,'#000'); r(9,6,1,1,'#000'); r(7,8,2,1,'#a33');
+  if(o.glasses){ r(5,6,3,1,'#000'); r(8,6,3,1,'#000'); }
+  r(4,9,8,8,o.outfit); r(2,10,2,6,o.skin); r(12,10,2,6,o.skin);
+  r(5,17,2,6,'#222'); r(9,17,2,6,'#222');
+  if(o.pose==='cower'){ r(2,5,2,5,o.skin); r(12,5,2,5,o.skin); }
+}
+function sprites(){
+  document.querySelectorAll('canvas[data-s]').forEach(cv=>{
+    const o = JSON.parse(cv.dataset.s); drawSprite(cv, o, +cv.dataset.px||5);
+  });
+}
+const sd = (o,px)=>`data-s='${JSON.stringify(o)}' data-px='${px}'`;
+const PROD = {skin:'#e0ac86', outfit:'#6b4a2b', bald:true, glasses:true};
+
+/* ---------- UI ---------- */
+const bar = ()=>`<div class="bar"><span>Tag <b>${S.day}/${MAXDAY}</b></span><span>Geld <b>${S.money} €</b></span><span>Ruf <b>${S.fame}</b></span><span>Würde <b>${S.dig}</b></span></div>`;
+function render(){
+  const a = $('app');
+  if(screen==='title') a.innerHTML = title();
+  else if(screen==='studio') a.innerHTML = studio();
+  else if(screen==='shoot') a.innerHTML = shoot();
+  else if(screen==='result') a.innerHTML = result();
+  else if(screen==='pub') a.innerHTML = pubScreen();
+  else if(screen==='end') a.innerHTML = endScreen();
+  else if(screen==='over') a.innerHTML = overScreen();
+  sprites(); window.scrollTo(0,0);
+}
+function title(){ return `<h1>CUT!</h1><div class="panel"><small>Prototyp v0.1</small><p>Du bist Produzent einer Bruchbude. Die Darstellerinnen haben längst das Sagen. Dein Job: möglichst würdevoll verlieren.</p><p class="mute">Alles satirisch, nichts Explizites. Figuren und Orte sind erfunden.</p></div><canvas ${sd(PROD,6)}></canvas><button class="pri" onclick="reset();screen='studio';render()">Spiel starten</button>`; }
+function studio(){
+  let h = bar() + `<h1>Studio</h1>`;
+  if(msg){ h+=`<div class="panel">${msg}</div>`; msg=''; }
+  h += `<div class="panel"><b>Miete pro Tag: ${RENT} €</b><br><small>Kamera Lv ${S.gear.cam}, Licht Lv ${S.gear.light}, Kaffee Lv ${S.gear.kaffee}</small></div>`;
+  h += `<h2>Drehtag starten</h2>`;
+  S.cast.forEach(s=>{ h+=`<div class="panel"><div class="row"><canvas ${sd({skin:s.skin,hair:s.hair,outfit:s.outfit},3)}></canvas><div><b>${s.name}</b><br><small>${s.desc}</small><br><span class="stat">Dom ${s.dom}</span><span class="stat">Charme ${s.charme}</span></div></div><button class="pri" onclick="startShoot('${s.id}')">Drehen mit ${s.name.split(' ')[0]}</button></div>`; });
+  h += `<h2>Ausbau</h2>`;
+  Object.keys(SHOP).forEach(k=>{ const lv=S.gear[k], p=SHOP[k].p+lv*60; h+=`<button ${lv>=3||S.money<p?'disabled':''} onclick="buy('${k}')">${SHOP[k].n} (Lv ${lv}/3) – ${lv>=3?'max':p+' €'}</button>`; });
+  if(!S.cast.find(c=>c.id==='graefin')) h+=`<button ${S.money<250?'disabled':''} onclick="hire()">Gräfin Gnadenlos anheuern – 250 €</button>`;
+  h += `<h2>Abends</h2><button ${S.money<30?'disabled':''} onclick="goPub()">Kneipe: Shit Scat Club (30 €)</button>`;
+  h += `<button onclick="nextDay()">Tag überspringen</button>`;
+  return h;
+}
+function buy(k){ const lv=S.gear[k], p=SHOP[k].p+lv*60; if(S.money>=p&&lv<3){ S.money-=p; S.gear[k]++; msg=`${SHOP[k].n} auf Lv ${S.gear[k]}. Es sieht fast professionell aus.`; } render(); }
+function hire(){ if(S.money>=250){ S.money-=250; S.cast.push(STARS[2]); msg='Die Gräfin ist da. Alle stehen auf. Auch du. Du weißt nicht, warum.'; } render(); }
+function nextDay(){ S.money -= RENT; S.day++; if(S.money<0){ screen='over'; } else if(S.day>MAXDAY){ screen='end'; } else msg=`Tag vorbei. Miete -${RENT} €.`; render(); }
+
+/* Pub */
+let pubEv=null;
+function goPub(){ S.money-=30; pubEv=pick(PUB); screen='pub'; render(); }
+function pubScreen(){ return bar()+`<h1>Shit Scat Club</h1><div class="panel">${pubEv.t}</div>`+pubEv.c.map((c,i)=>`<button onclick="pubPick(${i})">${c.l}</button>`).join(''); }
+function pubPick(i){ const c=pubEv.c[i]; S.money+=c.m; S.dig=Math.max(0,Math.min(10,S.dig+c.d)); msg=c.r; screen='studio'; render(); }
+
+/* Dreh */
+function startShoot(id){
+  const star=S.cast.find(c=>c.id===id);
+  sh={star, i:0, evs:shuffle(EVENTS).slice(0,5), fame:0, money:0, phase:'choose', text:'', took:false};
+  screen='shoot'; render();
+}
+function shoot(){
+  const ev=sh.evs[sh.i], s=sh.star;
+  let h = bar() + `<h1>Dreh ${sh.i+1}/5</h1>`;
+  h += `<div class="stage"><div class="censor">▓▓ ZENSIERT ▓▓</div>
+        <canvas style="left:50%;margin-left:-40px;z-index:2" ${sd({skin:s.skin,hair:s.hair,outfit:s.outfit,pose:sh.took?'':''},5)}></canvas>
+        <canvas style="left:8px;z-index:2;opacity:.9" ${sd(Object.assign({},PROD,{pose:'cower'}),3)}></canvas></div>`;
+  if(sh.phase==='choose'){
+    h += `<div class="panel">${ev.t}</div>` + ev.c.map((c,i)=>`<button onclick="choose(${i})">${c.l}</button>`).join('');
+  } else {
+    h += `<div class="panel">${sh.text}</div><button class="pri" onclick="nextScene()">${sh.i>=4?'Zur Abnahme':'Weiter'}</button>`;
+  }
+  return h;
+}
+function choose(i){
+  const ev=sh.evs[sh.i], c=ev.c[i], s=sh.star;
+  let m=c.m; if(m<0) m=Math.round(m*Math.pow(0.7,S.gear.kaffee));
+  sh.money+=m; sh.fame+=c.f; S.dig=Math.max(0,Math.min(10,S.dig+c.d));
+  let t=c.r;
+  if(Math.random()<s.dom/11){ sh.fame+=2; t+=`<br><br><span class="quip">${pick(s.quips)}</span><br><small>(Sie übernimmt das Set. Ruf +2, Kontrolle -1.)</small>`; }
+  else t+=`<br><br><span class="mute">${s.name} lässt dich ausnahmsweise gewähren.</span>`;
+  sh.text=t; sh.phase='out'; render();
+}
+function nextScene(){
+  sh.i++; sh.phase='choose'; sh.text='';
+  if(sh.i>=5){ finishShoot(); } else render();
+}
+function finishShoot(){
+  const bonus=Math.floor((S.gear.cam+S.gear.light)*2.5);
+  const fame=Math.round(sh.fame+bonus);
+  const up = fame>=6;
+  const rev = Math.max(0,(up?150:50)+fame*20);
+  S.money += rev + sh.money - RENT;
+  S.fame += Math.max(0,fame);
+  S.last = {fame,up,rev,spent:sh.money,star:sh.star};
+  S.day++;
+  screen = S.money<0 ? 'over' : 'result';
+  render();
+}
+function result(){
+  const L=S.last;
+  return bar()+`<h1>Abnahme</h1><div class="panel"><div class="thumb ${L.up?'up':'down'}">${L.up?'👍':'👎'}</div>
+   <p>Das Publikum entscheidet: <b class="${L.up?'up':'down'}">${L.up?'Daumen hoch':'Daumen runter'}</b></p>
+   <p>Ruf aus dem Dreh: <b>${L.fame}</b><br>Einnahmen: <b>${L.rev} €</b><br>Eventgeld: <b>${L.spent>=0?'+':''}${L.spent} €</b><br>Miete: <b>-${RENT} €</b></p>
+   <p class="quip">${L.star.name} wird die Premiere ohne dich feiern.</p></div>
+   <button class="pri" onclick="${S.day>MAXDAY?"screen='end'":"screen='studio'"};render()">${S.day>MAXDAY?'Zum Fazit':'Zurück ins Studio'}</button>`;
+}
+function endScreen(){
+  let v = S.dig>=7 ? 'Du hast ein kleines, faires Studio gebaut. Die Darstellerinnen sagen "Gar nicht schlecht für einen Produzenten." Das ist das höchste der Gefühle.'
+        : S.dig<=3 ? 'Du hast aus jeder Not Profit geschlagen, und das Studio steht. Aber niemand grüßt dich mehr. Auf Partys stehst du alleine.'
+        : 'Du hast dich durchgewurschtelt. Mal fair, mal fies. Die Darstellerinnen ziehen eine Augenbraue hoch und sagen nichts.';
+  return `<h1>Ende des Prototyps</h1><div class="panel"><p>Geld: <b>${S.money} €</b><br>Ruf: <b>${S.fame}</b><br>Würde: <b>${S.dig}/10</b></p><p>${v}</p></div><button class="pri" onclick="reset();screen='title';render()">Nochmal</button>`;
+}
+function overScreen(){ return `<h1>Pleite</h1><div class="panel"><p>Das Konto ist leer. Der Vermieter wechselt die Schlösser. Die Darstellerinnen sind längst zu besseren Studios gezogen, mit deinem Equipment.</p><p class="quip">Domina-Regel Nr. 1: Sie gewinnen immer.</p></div><button class="pri" onclick="reset();screen='title';render()">Nochmal</button>`; }
+
+reset(); render();
+</script>
+</body>
+</html>
